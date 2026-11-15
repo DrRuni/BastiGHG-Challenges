@@ -4,6 +4,7 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import runi.myddns.challenges.core.utils.PortalStructureUtil;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
 import java.io.File;
@@ -54,104 +55,113 @@ public class PortalManager {
 
     public Location getNearestPortal(Location target) {
 
-        World w = target.getWorld();
-        if (w == null) return null;
+        if (target == null || target.getWorld() == null) return null;
 
-        List<Location> portals = portalCache.get(w);
+        World world = target.getWorld();
+        List<Location> portals = portalCache.get(world);
+
         if (portals == null || portals.isEmpty()) return null;
 
-        Location best = null;
-        double bestDist = Double.MAX_VALUE;
+        Location nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        boolean changed = false;
 
-        for (Location l : portals) {
-            double d = l.distanceSquared(target);
-            if (d < bestDist) {
-                bestDist = d;
-                best = l;
+        Iterator<Location> iterator = portals.iterator();
+
+        while (iterator.hasNext()) {
+            Location stored = iterator.next();
+
+            if (!isActivePortal(stored, true)) {
+                iterator.remove();
+                changed = true;
+                continue;
+            }
+
+            double distance = stored.distanceSquared(target);
+
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = stored;
             }
         }
-        return best != null ? best.clone() : null;
+
+        if (changed) saveWorldPortals(world);
+
+        return nearest != null ? nearest.clone() : null;
     }
 
     public void registerPortal(Location center) {
 
         if (center == null || center.getWorld() == null) return;
 
-        World w = center.getWorld();
-        List<Location> list = portalCache.computeIfAbsent(
-                w,
-                _ -> new ArrayList<>()
+        Location actual = PortalStructureUtil.findPortalCenter(center);
+        if (actual == null) return;
+
+        World world = actual.getWorld();
+
+        List<Location> portals = portalCache.computeIfAbsent(
+                world,
+                ignored -> new ArrayList<>()
         );
 
-        for (Location l : list) {
-            if (l.distanceSquared(center) < 1.0) return;
+        boolean changed = false;
+
+        Iterator<Location> iterator = portals.iterator();
+
+        while (iterator.hasNext()) {
+            Location stored = iterator.next();
+
+            if (!isActivePortal(stored, true)) {
+                iterator.remove();
+                changed = true;
+                continue;
+            }
+
+            if (PortalStructureUtil.isSamePortal(stored, actual)) {
+                if (changed) saveWorldPortals(world);
+                return;
+            }
         }
 
-        list.add(center.clone());
+        portals.add(actual.clone());
+        saveWorldPortals(world);
+    }
 
-        File file = new File(portalDir, w.getName() + ".yml");
-        YamlConfiguration cfg = file.exists()
-                ? YamlConfiguration.loadConfiguration(file)
-                : new YamlConfiguration();
+    private boolean isActivePortal(Location center, boolean loadChunk) {
+        return PortalStructureUtil.isActivePortal(center, loadChunk);
+    }
 
-        String key = UUID.randomUUID().toString();
-        cfg.set(key + ".x", center.getX());
-        cfg.set(key + ".y", center.getY());
-        cfg.set(key + ".z", center.getZ());
+    public void removeInvalidPortalsNear(Location changedBlock, double radius) {
 
-        try {
-            cfg.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().log(
-                    java.util.logging.Level.SEVERE,
-                    "Failed to save portal data for world " + w.getName() + ".",
-                    e
-            );
+        if (changedBlock == null || changedBlock.getWorld() == null) return;
+
+        World world = changedBlock.getWorld();
+        List<Location> portals = portalCache.get(world);
+
+        if (portals == null || portals.isEmpty()) return;
+
+        boolean changed = false;
+        double squaredRadius = radius * radius;
+
+        Iterator<Location> iterator = portals.iterator();
+
+        while (iterator.hasNext()) {
+
+            Location stored = iterator.next();
+
+            if (stored.distanceSquared(changedBlock) > squaredRadius) continue;
+
+            if (!isActivePortal(stored, false)) {
+                iterator.remove();
+                changed = true;
+            }
         }
+
+        if (changed) saveWorldPortals(world);
     }
 
     public Location findPortalCenter(Location start) {
-
-        World w = start.getWorld();
-        if (w == null) return null;
-
-        int bx = start.getBlockX();
-        int bz = start.getBlockZ();
-
-        for (int y = start.getBlockY() - 2; y <= start.getBlockY() + 2; y++) {
-
-            int minX = bx, maxX = bx, minZ = bz, maxZ = bz;
-            boolean found = false;
-
-            for (int dx = -4; dx <= 4; dx++) {
-                for (int dz = -4; dz <= 4; dz++) {
-
-                    int x = bx + dx;
-                    int z = bz + dz;
-
-                    if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
-
-                    Block b = w.getBlockAt(x, y, z);
-                    if (b.getType() == Material.NETHER_PORTAL) {
-                        found = true;
-                        minX = Math.min(minX, x);
-                        maxX = Math.max(maxX, x);
-                        minZ = Math.min(minZ, z);
-                        maxZ = Math.max(maxZ, z);
-                    }
-                }
-            }
-
-            if (found) {
-                return new Location(
-                        w,
-                        (minX + maxX) / 2.0 + 0.5,
-                        y,
-                        (minZ + maxZ) / 2.0 + 0.5
-                );
-            }
-        }
-        return null;
+        return PortalStructureUtil.findPortalCenter(start);
     }
 
     public Location createOverworldPortal(World overworld, Location fromNether) {
@@ -174,8 +184,8 @@ public class PortalManager {
 
     public Location createNetherPortal(World nether, Location fromOverworld) {
 
-        int x = fromOverworld.getBlockX() / 8;
-        int z = fromOverworld.getBlockZ() / 8;
+        int x = Math.floorDiv(fromOverworld.getBlockX(), 8);
+        int z = Math.floorDiv(fromOverworld.getBlockZ(), 8);
 
         Chunk c = nether.getChunkAt(x >> 4, z >> 4);
         if (!c.isLoaded()) c.load();
@@ -183,60 +193,12 @@ public class PortalManager {
         int y = findSafeNetherY(nether, x, z);
 
         clearArea(nether, x, y, z);
-        createSupportPlatformIfNeeded(nether, x, y, z);
         buildPortal(nether, x, y, z);
+        PortalStructureUtil.createSafeNetherExit(nether, x, y, z);
 
         Location center = new Location(nether, x + 0.5, y + 1, z + 0.5);
         registerPortal(center);
         return center;
-    }
-
-    private void createSupportPlatformIfNeeded(World w, int x, int y, int z) {
-        boolean needsPlatform = false;
-
-        for (int dx = -1; dx <= 2; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                Material below = w.getBlockAt(x + dx, y - 1, z + dz).getType();
-
-                if (below.isAir() || below == Material.LAVA) {
-                    needsPlatform = true;
-                    break;
-                }
-            }
-            if (needsPlatform) break;
-        }
-
-        if (!needsPlatform) return;
-
-        for (int dx = -1; dx <= 2; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                w.getBlockAt(x + dx, y - 1, z + dz).setType(Material.OBSIDIAN, false);
-            }
-        }
-    }
-
-    public void removeNearestPortal(Location loc, double radius) {
-
-        World w = loc.getWorld();
-        if (w == null) return;
-
-        List<Location> list = portalCache.get(w);
-        if (list == null || list.isEmpty()) return;
-
-        Location remove = null;
-        double max = radius * radius;
-
-        for (Location l : list) {
-            if (l.distanceSquared(loc) <= max) {
-                remove = l;
-                break;
-            }
-        }
-
-        if (remove == null) return;
-
-        list.remove(remove);
-        saveWorldPortals(w);
     }
 
     private void buildPortal(World w, int x, int y, int z) {

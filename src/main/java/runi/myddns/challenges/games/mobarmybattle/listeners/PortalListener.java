@@ -2,15 +2,18 @@ package runi.myddns.challenges.games.mobarmybattle.listeners;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockIgniteEvent;
-import org.bukkit.event.block.BlockPhysicsEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.world.PortalCreateEvent;
 import runi.myddns.challenges.games.mobarmybattle.managers.world.PortalManager;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
@@ -67,7 +70,10 @@ public class PortalListener implements Listener {
             if (nether == null) return;
 
             Location portalCenter = pm.findPortalCenter(e.getFrom());
-            if (portalCenter == null) portalCenter = e.getFrom().clone();
+            if (portalCenter == null) {
+                e.setCancelled(true);
+                return;
+            }
 
             pm.registerPortal(portalCenter);
 
@@ -89,7 +95,10 @@ public class PortalListener implements Listener {
             if (overworld == null) return;
 
             Location portalCenter = pm.findPortalCenter(e.getFrom());
-            if (portalCenter == null) portalCenter = e.getFrom().clone();
+            if (portalCenter == null) {
+                e.setCancelled(true);
+                return;
+            }
 
             pm.registerPortal(portalCenter);
 
@@ -130,66 +139,114 @@ public class PortalListener implements Listener {
         }
     }
 
-    @EventHandler
-    public void onIgnite(BlockIgniteEvent e) {
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPortalCreated(PortalCreateEvent event) {
 
-        Block block = e.getBlock();
-        World w = block.getWorld();
-
-        if (w.getName().equalsIgnoreCase("world_mobarmy_arena")) {
+        if (event.getReason() != PortalCreateEvent.CreateReason.FIRE
+                && event.getReason() != PortalCreateEvent.CreateReason.NETHER_PAIR) {
             return;
         }
 
-        if (!w.getName().startsWith("world_")) return;
+        World world = event.getWorld();
+
+        if (!isTeamWorld(world)) return;
+
+        Location portalBlock = null;
+
+        for (BlockState state : event.getBlocks()) {
+            if (state.getType() == Material.NETHER_PORTAL) {
+                portalBlock = state.getLocation();
+                break;
+            }
+        }
+
+        if (portalBlock == null) return;
+
+        Location location = portalBlock.clone();
 
         Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
+
             Location center = game.getPortalManager()
-                    .findPortalCenter(block.getLocation());
+                    .findPortalCenter(location);
 
             if (center != null) {
                 game.getPortalManager().registerPortal(center);
             }
-        }, 2L);
+
+        }, 1L);
     }
 
-    @EventHandler
-    public void onPortalBreak(BlockBreakEvent e) {
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPortalBreak(BlockBreakEvent event) {
 
-        Block b = e.getBlock();
-        if (b.getType() != Material.NETHER_PORTAL
-                && b.getType() != Material.OBSIDIAN) return;
+        Block block = event.getBlock();
+
+        if (!isTeamWorld(block.getWorld())) return;
+
+        if (block.getType() != Material.OBSIDIAN
+                && block.getType() != Material.NETHER_PORTAL) {
+            return;
+        }
+
+        scheduleCleanup(block.getLocation());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFluidFlow(BlockFromToEvent event) {
+
+        Block target = event.getToBlock();
+
+        if (!isTeamWorld(target.getWorld())) return;
+        if (target.getType() != Material.NETHER_PORTAL) return;
+
+        scheduleCleanup(target.getLocation());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+
+        if (!isTeamWorld(event.getBlockClicked().getWorld())) return;
+
+        if (event.getBucket() != Material.WATER_BUCKET
+                && event.getBucket() != Material.LAVA_BUCKET) {
+            return;
+        }
+
+        Location location = event.getBlockClicked()
+                .getRelative(event.getBlockFace())
+                .getLocation();
+
+        scheduleCleanup(location);
+    }
+
+    private void scheduleCleanup(Location location) {
 
         Bukkit.getScheduler().runTaskLater(
                 game.getPlugin(),
-                () -> {
-                    PortalManager pm = game.getPortalManager();
-
-                    Location center = pm.findPortalCenter(b.getLocation());
-                    if (center != null && center.getBlock().getType() == Material.NETHER_PORTAL) {
-                        return;
-                    }
-
-                    pm.removeNearestPortal(b.getLocation(), 5.0);
-                },
+                () -> game.getPortalManager()
+                        .removeInvalidPortalsNear(location, 24.0),
                 2L
+        );
+
+        Bukkit.getScheduler().runTaskLater(
+                game.getPlugin(),
+                () -> game.getPortalManager()
+                        .removeInvalidPortalsNear(location, 24.0),
+                10L
         );
     }
 
-    @EventHandler
-    public void onPortalPhysics(BlockPhysicsEvent e) {
-        Block b = e.getBlock();
+    private boolean isTeamWorld(World world) {
 
-        if (b.getType() != Material.NETHER_PORTAL) return;
+        if (world == null) return false;
 
-        Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
-            PortalManager pm = game.getPortalManager();
-
-            Location center = pm.findPortalCenter(b.getLocation());
-
-            if (center == null) {
-                pm.removeNearestPortal(b.getLocation(), 6.0);
-            }
-        }, 2L);
+        return switch (world.getName().toLowerCase(java.util.Locale.ROOT)) {
+            case "world_rot",
+                 "world_rot_nether",
+                 "world_blau",
+                 "world_blau_nether" -> true;
+            default -> false;
+        };
     }
 
     @EventHandler

@@ -3,6 +3,7 @@ package runi.myddns.challenges.games.levelborder.manager;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
+import runi.myddns.challenges.core.utils.PortalStructureUtil;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 
 import java.io.File;
@@ -85,24 +86,39 @@ public class PortalManager {
     }
 
     public void registerPortal(Location center) {
+
         if (center == null || center.getWorld() == null) return;
-        if (!isActivePortal(center, true)) return;
 
-        center = new Location(center.getWorld(),
-                center.getBlockX() + 0.5,
-                center.getBlockY(),
-                center.getBlockZ() + 0.5);
+        Location actual = PortalStructureUtil.findPortalCenter(center);
+        if (actual == null) return;
 
-        World world = center.getWorld();
-        List<Location> list = portalCache.computeIfAbsent(world, _ -> new ArrayList<>());
+        World world = actual.getWorld();
 
-        for (Location stored : list) {
-            if (stored.getBlockX() == center.getBlockX()
-                    && stored.getBlockY() == center.getBlockY()
-                    && stored.getBlockZ() == center.getBlockZ()) return;
+        List<Location> portals = portalCache.computeIfAbsent(
+                world,
+                ignored -> new ArrayList<>()
+        );
+
+        boolean changed = false;
+
+        Iterator<Location> iterator = portals.iterator();
+
+        while (iterator.hasNext()) {
+            Location stored = iterator.next();
+
+            if (!isActivePortal(stored, true)) {
+                iterator.remove();
+                changed = true;
+                continue;
+            }
+
+            if (PortalStructureUtil.isSamePortal(stored, actual)) {
+                if (changed) saveWorldPortals(world);
+                return;
+            }
         }
 
-        list.add(center.clone());
+        portals.add(actual.clone());
         saveWorldPortals(world);
     }
 
@@ -129,75 +145,16 @@ public class PortalManager {
     }
 
     private boolean isActivePortal(Location center, boolean loadChunk) {
-        World world = center.getWorld();
-        if (world == null) return false;
-
-        int x = center.getBlockX();
-        int y = center.getBlockY();
-        int z = center.getBlockZ();
-
-        if (!world.isChunkLoaded(x >> 4, z >> 4) && !loadChunk) return true;
-        if (loadChunk) world.getChunkAt(x >> 4, z >> 4);
-
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dy = -2; dy <= 2; dy++) {
-                int py = y + dy;
-                if (py < world.getMinHeight() || py >= world.getMaxHeight()) continue;
-                for (int dz = -2; dz <= 2; dz++) {
-                    int px = x + dx;
-                    int pz = z + dz;
-                    if (!world.isChunkLoaded(px >> 4, pz >> 4)) {
-                        if (!loadChunk) continue;
-                        world.getChunkAt(px >> 4, pz >> 4);
-                    }
-                    if (world.getBlockAt(px, py, pz).getType() == Material.NETHER_PORTAL) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return PortalStructureUtil.isActivePortal(center, loadChunk);
     }
 
     public Location findPortalCenter(Location start) {
-        World world = start.getWorld();
-        if (world == null) return null;
-
-        int bx = start.getBlockX();
-        int bz = start.getBlockZ();
-
-        for (int y = start.getBlockY() - 2; y <= start.getBlockY() + 2; y++) {
-            if (y < world.getMinHeight() || y >= world.getMaxHeight()) continue;
-            int minX = bx, maxX = bx, minZ = bz, maxZ = bz;
-            boolean found = false;
-
-            for (int dx = -4; dx <= 4; dx++) {
-                for (int dz = -4; dz <= 4; dz++) {
-                    int x = bx + dx;
-                    int z = bz + dz;
-                    if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
-                    Block block = world.getBlockAt(x, y, z);
-                    if (block.getType() == Material.NETHER_PORTAL) {
-                        found = true;
-                        minX = Math.min(minX, x);
-                        maxX = Math.max(maxX, x);
-                        minZ = Math.min(minZ, z);
-                        maxZ = Math.max(maxZ, z);
-                    }
-                }
-            }
-            if (found) {
-                return new Location(world,
-                        (minX + maxX) / 2.0 + 0.5, y,
-                        (minZ + maxZ) / 2.0 + 0.5);
-            }
-        }
-        return null;
+        return PortalStructureUtil.findPortalCenter(start);
     }
 
     public Location createOverworldPortal(World overworld, Location fromNether) {
-        int x = clampToBorder(fromNether.getBlockX() * 8, true);
-        int z = clampToBorder(fromNether.getBlockZ() * 8, false);
+        int x = clampToBorder(fromNether.getBlockX(), true);
+        int z = clampToBorder(fromNether.getBlockZ(), false);
         Chunk chunk = overworld.getChunkAt(x >> 4, z >> 4);
         if (!chunk.isLoaded()) chunk.load();
         int y = findSafeOverworldY(overworld, x, z);
@@ -216,6 +173,7 @@ public class PortalManager {
         int y = findSafeNetherY(nether, x, z);
         clearArea(nether, x, y, z);
         buildPortal(nether, x, y, z);
+        PortalStructureUtil.createSafeNetherExit(nether, x, y, z);
         Location center = new Location(nether, x + 0.5, y + 1, z + 0.5);
         registerPortal(center);
         return center;
