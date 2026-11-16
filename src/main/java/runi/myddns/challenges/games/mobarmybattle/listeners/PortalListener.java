@@ -9,11 +9,15 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.PortalCreateEvent;
+import runi.myddns.challenges.core.world.GamePortalWorldResolver;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.mobarmybattle.managers.world.PortalManager;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
@@ -32,112 +36,63 @@ public class PortalListener implements Listener {
         this.game = game;
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPortal(PlayerPortalEvent e) {
-
         if (e.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) return;
+        World source = e.getFrom().getWorld();
+        if (!isTeamWorld(source)) return;
 
-        Player p = e.getPlayer();
-        UUID id = p.getUniqueId();
+        GameWorldDefinition destination = GamePortalWorldResolver.resolve(
+                source, PlayerTeleportEvent.TeleportCause.NETHER_PORTAL);
+        // Beim Fehlschlag niemals Vanilla auf eine fremde Welt ausweichen lassen.
+        e.setCancelled(true);
+        e.setCanCreatePortal(false);
+        if (destination == null) return;
+
+        Player player = e.getPlayer();
+        String team = game.getTeamManager().getPlayerTeam(player);
+        if (team == null) return;
+        String expectedTeam = source.getName().startsWith("world_rot") ? "rot" : "blau";
+        if (!expectedTeam.equalsIgnoreCase(team)) return;
+
+        UUID id = player.getUniqueId();
         long now = System.currentTimeMillis();
-
         Long last = lastPortalUse.get(id);
         if (last != null && now - last < VANILLA_COOLDOWN) return;
 
-        World fromWorld = e.getFrom().getWorld();
-        if (fromWorld == null) return;
+        World destWorld = Bukkit.getWorld(destination.worldName());
+        if (destWorld == null) return;
+        PortalManager manager = game.getPortalManager();
+        Location sourcePortal = manager.findPortalCenter(e.getFrom());
+        if (sourcePortal == null) return;
+        manager.registerPortal(sourcePortal);
 
-        String team = game.getTeamManager().getPlayerTeam(p);
-        if (team == null) return;
+        Location search = sourcePortal.clone();
+        search.setWorld(destWorld);
+        double scale = GamePortalWorldResolver.netherScale(source);
+        search.setX(sourcePortal.getX() * scale);
+        search.setZ(sourcePortal.getZ() * scale);
 
-        PortalManager pm = game.getPortalManager();
-
-        String overworldName, netherName;
-        if (team.equalsIgnoreCase("rot")) {
-            overworldName = "world_rot";
-            netherName = "world_rot_nether";
-        } else if (team.equalsIgnoreCase("blau")) {
-            overworldName = "world_blau";
-            netherName = "world_blau_nether";
-        } else return;
-
-        Location target = null;
-
-        // 🌍 OVERWORLD → NETHER
-        if (fromWorld.getName().equalsIgnoreCase(overworldName)) {
-
-            World nether = Bukkit.getWorld(netherName);
-            if (nether == null) return;
-
-            Location portalCenter = pm.findPortalCenter(e.getFrom());
-            if (portalCenter == null) {
-                e.setCancelled(true);
-                return;
-            }
-
-            pm.registerPortal(portalCenter);
-
-            Location search = portalCenter.clone();
-            search.setWorld(nether);
-            search.setX(portalCenter.getX() / 8.0);
-            search.setZ(portalCenter.getZ() / 8.0);
-
-            target = pm.getNearestPortal(search);
-            if (target == null) {
-                target = pm.createNetherPortal(nether, portalCenter);
-            }
+        Location target = manager.getNearestPortal(search);
+        if (target == null) {
+            target = source.getEnvironment() == World.Environment.NETHER
+                    ? manager.createOverworldPortal(destWorld, sourcePortal)
+                    : manager.createNetherPortal(destWorld, sourcePortal);
         }
-
-        // 🔥 NETHER → OVERWORLD
-        else if (fromWorld.getName().equalsIgnoreCase(netherName)) {
-
-            World overworld = Bukkit.getWorld(overworldName);
-            if (overworld == null) return;
-
-            Location portalCenter = pm.findPortalCenter(e.getFrom());
-            if (portalCenter == null) {
-                e.setCancelled(true);
-                return;
-            }
-
-            pm.registerPortal(portalCenter);
-
-            Location search = portalCenter.clone();
-            search.setWorld(overworld);
-            search.setX(portalCenter.getX() * 8.0);
-            search.setZ(portalCenter.getZ() * 8.0);
-
-            target = pm.getNearestPortal(search);
-            if (target == null) {
-                target = pm.createOverworldPortal(overworld, portalCenter);
-            }
-        }
-
-        if (target == null) return;
-
-        e.setCancelled(true);
-        e.setCanCreatePortal(false);
+        if (target == null || target.getWorld() != destWorld) return;
 
         lastPortalUse.put(id, now);
         Location finalTarget = target.clone();
-
         Bukkit.getScheduler().runTask(game.getPlugin(), () -> {
-            p.teleport(finalTarget, PlayerTeleportEvent.TeleportCause.PLUGIN);
-            p.setPortalCooldown(200);
+            if (!player.isOnline()) return;
+            if (player.teleport(finalTarget, PlayerTeleportEvent.TeleportCause.PLUGIN)) {
+                player.setPortalCooldown(200);
+            }
         });
     }
 
-    @EventHandler
-    public void onTeleport(PlayerTeleportEvent e) {
-        if (e.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) return;
 
-        World to = e.getTo().getWorld();
 
-        if (to != null
-                && to.getName().equalsIgnoreCase("world_nether")) {
-            e.setCancelled(true);
-        }
-    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPortalCreated(PortalCreateEvent event) {

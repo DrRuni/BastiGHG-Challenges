@@ -1,4 +1,4 @@
-package runi.myddns.challenges.listener;
+package runi.myddns.challenges.listeners;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

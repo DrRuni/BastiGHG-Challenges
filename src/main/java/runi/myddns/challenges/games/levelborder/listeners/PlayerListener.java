@@ -12,9 +12,9 @@ import runi.myddns.challenges.core.utils.ColorUtil;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
-import runi.myddns.challenges.games.levelborder.manager.BorderDataManager;
-import runi.myddns.challenges.games.levelborder.manager.LevelBorderManager;
-import runi.myddns.challenges.games.levelborder.manager.ScoreboardManager;
+import runi.myddns.challenges.games.levelborder.managers.BorderDataManager;
+import runi.myddns.challenges.games.levelborder.managers.LevelBorderManager;
+import runi.myddns.challenges.games.levelborder.managers.ScoreboardManager;
 
 import java.time.Duration;
 
@@ -107,6 +107,12 @@ public class PlayerListener implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
+
+        if (event.getRespawnReason()
+                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
+            return;
+        }
+
         Player player = event.getPlayer();
 
         if (!game.isLevelBorderPlayer(player)) return;

@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.levelblock.manager;
+package runi.myddns.challenges.games.levelblock.managers;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;

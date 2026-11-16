@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.levelborder.manager;
+package runi.myddns.challenges.games.levelborder.managers;
 
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;

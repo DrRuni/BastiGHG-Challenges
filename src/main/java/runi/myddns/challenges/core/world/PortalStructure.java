@@ -1,4 +1,4 @@
-package runi.myddns.challenges.core.utils;
+package runi.myddns.challenges.core.world;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,11 +11,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public final class PortalStructureUtil {
+public final class PortalStructure {
 
     private static final int MAX_PORTAL_BLOCKS = 512;
 
-    private PortalStructureUtil() {
+    private PortalStructure() {
     }
 
     public static Location findPortalCenter(Location start) {

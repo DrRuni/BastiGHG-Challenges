@@ -4,7 +4,7 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
-import runi.myddns.challenges.core.utils.PortalStructureUtil;
+import runi.myddns.challenges.core.world.PortalStructure;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
 import java.io.File;
@@ -94,7 +94,7 @@ public class PortalManager {
 
         if (center == null || center.getWorld() == null) return;
 
-        Location actual = PortalStructureUtil.findPortalCenter(center);
+        Location actual = PortalStructure.findPortalCenter(center);
         if (actual == null) return;
 
         World world = actual.getWorld();
@@ -117,7 +117,7 @@ public class PortalManager {
                 continue;
             }
 
-            if (PortalStructureUtil.isSamePortal(stored, actual)) {
+            if (PortalStructure.isSamePortal(stored, actual)) {
                 if (changed) saveWorldPortals(world);
                 return;
             }
@@ -128,7 +128,7 @@ public class PortalManager {
     }
 
     private boolean isActivePortal(Location center, boolean loadChunk) {
-        return PortalStructureUtil.isActivePortal(center, loadChunk);
+        return PortalStructure.isActivePortal(center, loadChunk);
     }
 
     public void removeInvalidPortalsNear(Location changedBlock, double radius) {
@@ -161,7 +161,7 @@ public class PortalManager {
     }
 
     public Location findPortalCenter(Location start) {
-        return PortalStructureUtil.findPortalCenter(start);
+        return PortalStructure.findPortalCenter(start);
     }
 
     public Location createOverworldPortal(World overworld, Location fromNether) {
@@ -194,12 +194,16 @@ public class PortalManager {
 
         clearArea(nether, x, y, z);
         buildPortal(nether, x, y, z);
-        PortalStructureUtil.createSafeNetherExit(nether, x, y, z);
+        PortalStructure.createSafeNetherExit(nether, x, y, z);
 
         Location center = new Location(nether, x + 0.5, y + 1, z + 0.5);
         registerPortal(center);
         return center;
     }
+
+
+
+
 
     private void buildPortal(World w, int x, int y, int z) {
         for (int dx = -1; dx <= 2; dx++) {

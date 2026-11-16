@@ -25,10 +25,7 @@ import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
 import runi.myddns.challenges.games.levelblock.LevelBlockGame;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.listener.LobbyRespawnListener;
-import runi.myddns.challenges.listener.PlayerJoinListener;
-import runi.myddns.challenges.listener.ProtectedEntityCommandListener;
-import runi.myddns.challenges.listener.UltraUltraHardcoreListener;
+import runi.myddns.challenges.listeners.*;
 
 import static runi.myddns.challenges.core.utils.DisplayColor.*;
 
@@ -138,6 +135,7 @@ public final class ChallengeMain extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new UltraUltraHardcoreListener(this), this);
         getServer().getPluginManager().registerEvents(gameInfoGUI, this);
         getServer().getPluginManager().registerEvents(new ProtectedEntityCommandListener(), this);
+        getServer().getPluginManager().registerEvents(new GamePortalListener(this), this);
     }
 
     private void createLobbyDisplay(LobbyButtonManager lobbyButtonManager) {

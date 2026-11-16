@@ -7,7 +7,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
-import runi.myddns.challenges.games.levelborder.manager.ScoreboardManager;
+import runi.myddns.challenges.games.levelborder.managers.ScoreboardManager;
 
 import java.util.Arrays;
 import java.util.Collections;

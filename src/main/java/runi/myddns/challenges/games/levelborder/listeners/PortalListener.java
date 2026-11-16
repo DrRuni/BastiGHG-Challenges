@@ -17,9 +17,11 @@ import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.PortalCreateEvent;
+import runi.myddns.challenges.core.world.GamePortalWorldResolver;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
-import runi.myddns.challenges.games.levelborder.manager.BorderDataManager;
-import runi.myddns.challenges.games.levelborder.manager.PortalManager;
+import runi.myddns.challenges.games.levelborder.managers.BorderDataManager;
+import runi.myddns.challenges.games.levelborder.managers.PortalManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,61 +44,72 @@ public class PortalListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onPortal(PlayerPortalEvent e) {
         if (e.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) return;
+        Player player = e.getPlayer();
+        if (!game.isLevelBorderPlayer(player)) return;
+        World source = e.getFrom().getWorld();
+        if (source == null) return;
 
-        Player p = e.getPlayer();
-        if (!game.isLevelBorderPlayer(p)) return;
+        GameWorldDefinition destination = GamePortalWorldResolver.resolve(
+                source, PlayerTeleportEvent.TeleportCause.NETHER_PORTAL);
+        // Auch bei fehlenden Zielwelten niemals den Vanilla-Teleport zulassen.
+        e.setCancelled(true);
+        e.setCanCreatePortal(false);
+        if (destination == null) return;
 
-        UUID id = p.getUniqueId();
+        UUID id = player.getUniqueId();
         long now = System.currentTimeMillis();
         Long last = lastPortalUse.get(id);
         if (last != null && now - last < COOLDOWN_MS) return;
 
-        World fromWorld = e.getFrom().getWorld();
-        if (fromWorld == null) return;
+        World destWorld = Bukkit.getWorld(destination.worldName());
+        if (destWorld == null) return;
+        Location sourcePortal = portalManager.findPortalCenter(e.getFrom());
+        if (sourcePortal == null) return;
+        portalManager.registerPortal(sourcePortal);
 
-        Location portalCenter = portalManager.findPortalCenter(e.getFrom());
-        if (portalCenter == null) return;
-        portalManager.registerPortal(portalCenter);
-
-        Location target = null;
-
-        if (fromWorld.getEnvironment() == World.Environment.NORMAL) {
-            World nether = Bukkit.getWorld(fromWorld.getName() + "_nether");
-            if (nether == null) return;
-
-            Location search = portalCenter.clone();
-            search.setWorld(nether);
-            search.setX(portalCenter.getX());
-            search.setZ(portalCenter.getZ());
-
-            target = portalManager.getNearestPortal(search);
-            if (target == null) target = portalManager.createNetherPortal(nether, portalCenter);
-        } else if (fromWorld.getEnvironment() == World.Environment.NETHER) {
-            World overworld = Bukkit.getWorld("world_levelborder");
-            if (overworld == null) return;
-
-            Location search = portalCenter.clone();
-            search.setWorld(overworld);
-            search.setX(clampToBorder(portalCenter.getBlockX(), true));
-            search.setZ(clampToBorder(portalCenter.getBlockZ(), false));
-
-            target = portalManager.getNearestPortal(search);
-            if (target == null) target = portalManager.createOverworldPortal(overworld, portalCenter);
+        Location search = sourcePortal.clone();
+        search.setWorld(destWorld);
+        search.setX(sourcePortal.getX()); // LevelBorder hat bewusst 1:1!
+        search.setZ(sourcePortal.getZ());
+        if (source.getEnvironment() == World.Environment.NETHER) {
+            search.setX(clampToBorder(sourcePortal.getBlockX(), true));
+            search.setZ(clampToBorder(sourcePortal.getBlockZ(), false));
         }
 
-        if (target == null) return;
+        Location target = portalManager.getNearestPortal(search);
 
-        e.setCancelled(true);
-        e.setCanCreatePortal(false);
+        if (target != null
+                && borderData.isActive()
+                && !destWorld.getWorldBorder().isInside(target)) {
+            target = null;
+        }
+
+        if (target == null) {
+            target = source.getEnvironment() == World.Environment.NETHER
+                    ? portalManager.createOverworldPortal(destWorld, sourcePortal)
+                    : portalManager.createNetherPortal(destWorld, sourcePortal);
+        }
+
+        if (target == null || target.getWorld() != destWorld) return;
+
+        if (borderData.isActive()
+                && !destWorld.getWorldBorder().isInside(target)) {
+            game.getPlugin().getLogger().warning(
+                    "LevelBorder: Portalziel liegt außerhalb der WorldBorder."
+            );
+            return;
+        }
+
         lastPortalUse.put(id, now);
         Location finalTarget = target.clone();
-
         Bukkit.getScheduler().runTask(game.getPlugin(), () -> {
-            if (!p.isOnline()) return;
-            p.teleport(finalTarget, PlayerTeleportEvent.TeleportCause.PLUGIN);
-            p.setPortalCooldown(200);
+            if (!player.isOnline()) return;
+            if (player.teleport(finalTarget, PlayerTeleportEvent.TeleportCause.PLUGIN)) {
+                player.setPortalCooldown(200);
+            }
         });
     }
+
 
     private int clampToBorder(int value, boolean xAxis) {
         Location center = borderData.getCenter();

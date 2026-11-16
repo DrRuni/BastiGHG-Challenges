@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.levelborder.manager;
+package runi.myddns.challenges.games.levelborder.managers;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;

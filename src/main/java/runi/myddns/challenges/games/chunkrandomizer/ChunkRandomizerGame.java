@@ -13,6 +13,7 @@ import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.games.chunkrandomizer.commands.ChunkRandomizerCommand;
 import runi.myddns.challenges.games.chunkrandomizer.listeners.PlayerListener;
+import runi.myddns.challenges.games.chunkrandomizer.listeners.PortalListener;
 import runi.myddns.challenges.games.chunkrandomizer.managers.*;
 
 import java.io.InputStreamReader;
@@ -31,6 +32,8 @@ public class ChunkRandomizerGame implements ChallengeGame {
     private final TimerManager timerDisplayManager;
     private final ChunkRandomizerMobManager mobManager;
     private PlayerListener playerListener;
+    private final PortalManager portalManager;
+    private PortalListener portalListener;
 
     private boolean loaded = false;
     private boolean loading = false;
@@ -49,6 +52,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.timerManager = new GameTimerManager(plugin, getId());
         this.timerDisplayManager = new TimerManager(plugin, timerManager, startManager);
         this.randomizerManager = new ChunkRandomizerManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
+        this.portalManager = new PortalManager(this);
 
         this.worldSettingsManager =
                 new GameWorldSettingsManager(plugin, getId(), List.of(
@@ -228,6 +232,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
                                                                             Bukkit.getPluginManager()
                                                                                     .registerEvents(playerListener, plugin);
 
+                                                                            portalListener = new PortalListener(this, portalManager);
+                                                                            Bukkit.getPluginManager().registerEvents(portalListener, plugin);
+
                                                                             var command = plugin.getCommand("chunkrandomizer");
 
                                                                             if (command != null) {
@@ -376,6 +383,12 @@ public class ChunkRandomizerGame implements ChallengeGame {
             HandlerList.unregisterAll(playerListener);
             playerListener = null;
         }
+
+        if (portalListener != null) {
+            HandlerList.unregisterAll(portalListener);
+            portalListener = null;
+        }
+
 
         HandlerList.unregisterAll(mobManager);
         HandlerList.unregisterAll(randomizerManager);

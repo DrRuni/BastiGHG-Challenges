@@ -17,7 +17,7 @@ import runi.myddns.challenges.games.levelborder.commands.LevelBorderCommand;
 import runi.myddns.challenges.games.levelborder.commands.ScoreboardCommand;
 import runi.myddns.challenges.games.levelborder.listeners.PlayerListener;
 import runi.myddns.challenges.games.levelborder.listeners.PortalListener;
-import runi.myddns.challenges.games.levelborder.manager.*;
+import runi.myddns.challenges.games.levelborder.managers.*;
 
 import java.io.File;
 import java.util.ArrayList;

@@ -7,7 +7,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import runi.myddns.challenges.games.levelblock.LevelBlockGame;
-import runi.myddns.challenges.games.levelblock.manager.BorderManager;
+import runi.myddns.challenges.games.levelblock.managers.BorderManager;
 
 public class MoveListener implements Listener {
 

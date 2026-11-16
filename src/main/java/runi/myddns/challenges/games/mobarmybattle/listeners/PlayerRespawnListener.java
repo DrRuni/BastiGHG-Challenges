@@ -85,9 +85,10 @@ public class PlayerRespawnListener implements Listener {
                 Location vanillaRespawn =
                         e.getRespawnLocation();
 
-                if (vanillaRespawn.getWorld() != null
-                        && vanillaRespawn.getWorld().getEnvironment()
-                        == World.Environment.NETHER) {
+                if (e.isAnchorSpawn()
+                        && vanillaRespawn.getWorld() != null
+                        && vanillaRespawn.getWorld().getName()
+                        .equalsIgnoreCase(teamWorldName + "_nether")) {
 
                     return;
                 }

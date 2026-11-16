@@ -1,4 +1,4 @@
-package runi.myddns.challenges.listener;
+package runi.myddns.challenges.listeners;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

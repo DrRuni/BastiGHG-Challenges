@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.levelborder.manager;
+package runi.myddns.challenges.games.levelborder.managers;
 
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -101,17 +101,28 @@ public class LevelBorderManager {
         border.changeSize(size, transitionSeconds * 20L);
     }
 
+
     private void applyBorderToAllWorlds(double size, long transitionSeconds) {
         Location center = data.getCenter();
-        if (center == null) return;
+        if (center == null || center.getWorld() == null) return;
 
         World overworld = center.getWorld();
-        if (overworld == null) return;
 
         applyBorderToWorld(overworld, size, transitionSeconds);
-        applyBorderToWorld(Bukkit.getWorld(overworld.getName() + "_nether"), size, transitionSeconds);
-        applyBorderToWorld(Bukkit.getWorld(overworld.getName() + "_the_end"), size, transitionSeconds);
+
+        applyBorderToWorld(
+                Bukkit.getWorld(overworld.getName() + "_nether"),
+                size,
+                transitionSeconds
+        );
+
+        World end = Bukkit.getWorld(overworld.getName() + "_the_end");
+
+        if (end != null) {
+            end.getWorldBorder().setSize(59_999_968);
+        }
     }
+
 
     public double getRadius() {
         return data.getSize() / 2.0;

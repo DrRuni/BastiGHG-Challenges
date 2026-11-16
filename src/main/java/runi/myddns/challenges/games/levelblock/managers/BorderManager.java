@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.levelblock.manager;
+package runi.myddns.challenges.games.levelblock.managers;
 
 import org.bukkit.HeightMap;
 import org.bukkit.Location;

@@ -1,26 +1,40 @@
+
 package runi.myddns.challenges.games.levelblock.listeners;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.world.PortalCreateEvent;
+import runi.myddns.challenges.core.world.GamePortalWorldResolver;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
+import runi.myddns.challenges.core.world.PortalStructure;
 import runi.myddns.challenges.games.levelblock.LevelBlockGame;
-import runi.myddns.challenges.games.levelblock.manager.BorderManager;
-import runi.myddns.challenges.games.levelblock.manager.LevelBlockPos;
+import runi.myddns.challenges.games.levelblock.managers.BorderManager;
+import runi.myddns.challenges.games.levelblock.managers.PortalManager;
 
-public class PortalListener implements Listener {
+public final class PortalListener implements Listener {
 
     private final LevelBlockGame game;
+    private final PortalManager portalManager;
 
-    public PortalListener(LevelBlockGame game) {
+    public PortalListener(
+            LevelBlockGame game,
+            PortalManager portalManager
+    ) {
         this.game = game;
+        this.portalManager = portalManager;
     }
 
     @EventHandler(
@@ -31,39 +45,35 @@ public class PortalListener implements Listener {
 
         Player player = event.getPlayer();
 
-        if (!game.isLevelBlockPlayer(player)) {
-            return;
-        }
+        if (!game.isLevelBlockPlayer(player)) return;
 
         if (event.getCause()
                 == PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) {
 
             handleNetherPortal(event);
+            return;
         }
 
+        // Anzeigen nach dem Weltwechsel aktualisieren.
         Bukkit.getScheduler().runTaskLater(
                 game.getPlugin(),
                 () -> {
+                    if (!player.isOnline()
+                            || !game.isLevelBlockPlayer(player)) {
+                        return;
+                    }
 
                     initializeDestination(player);
 
-                    BorderManager border =
-                            game.getBorderManager();
+                    BorderManager border = game.getBorderManager();
 
-                    border.getDisplayManager()
-                            .refreshAll();
+                    border.getDisplayManager().refreshAll();
+                    border.getLineManager().refreshAll();
 
-                    border.getLineManager()
-                            .refreshAll();
-
-                    if (player.getWorld()
-                            .getName()
-                            .equalsIgnoreCase(
-                                    GameWorldDefinition
-                                            .LEVEL_BLOCK_OVERWORLD
-                                            .worldName()
-                            )) {
-
+                    if (player.getWorld().getName().equalsIgnoreCase(
+                            GameWorldDefinition.LEVEL_BLOCK_OVERWORLD
+                                    .worldName()
+                    )) {
                         faceUnlockedExit(player);
                     }
                 },
@@ -71,314 +81,270 @@ public class PortalListener implements Listener {
         );
     }
 
-    private void handleNetherPortal(
-            PlayerPortalEvent event
-    ) {
+    private void handleNetherPortal(PlayerPortalEvent event) {
 
-        World fromWorld =
-                event.getFrom().getWorld();
+        World source = event.getFrom().getWorld();
+        if (source == null) return;
 
-        if (fromWorld == null) {
+        GameWorldDefinition destination =
+                GamePortalWorldResolver.resolve(
+                        source,
+                        PlayerTeleportEvent.TeleportCause.NETHER_PORTAL
+                );
+
+        if (destination == null) {
+            event.setCancelled(true);
             return;
         }
 
-        String worldName =
-                fromWorld.getName();
+        Location sourcePortal =
+                PortalStructure.findPortalCenter(event.getFrom());
 
-        /*
-         * OVERWORLD -> LEVELBLOCK NETHER
-         */
-        if (worldName.equalsIgnoreCase(
+        if (sourcePortal == null) {
+            event.setCancelled(true);
+            return;
+        }
+
+        portalManager.registerPortal(sourcePortal);
+
+        Location target;
+
+        if (source.getName().equalsIgnoreCase(
                 GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
         )) {
+            target = portalManager.findOrCreateNetherPortal(
+                    sourcePortal
+            );
 
-            World nether =
-                    Bukkit.getWorld(
-                            GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName()
-                    );
-
-            if (nether == null) {
-                return;
-            }
-
-            Location from =
-                    event.getFrom();
-
-            Location target =
-                    new Location(
-                            nether,
-                            from.getX() / 8.0,
-                            from.getY(),
-                            from.getZ() / 8.0,
-                            from.getYaw(),
-                            from.getPitch()
-                    );
-
-            event.setTo(target);
-
-            return;
-        }
-
-        /*
-         * LEVELBLOCK NETHER -> OVERWORLD
-         */
-        if (worldName.equalsIgnoreCase(
+        } else if (source.getName().equalsIgnoreCase(
                 GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName()
         )) {
-
-            World overworld =
-                    Bukkit.getWorld(
-                            GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
-                    );
-
-            if (overworld == null) {
-                return;
-            }
-
-            Location from =
-                    event.getFrom();
-
-            double targetX =
-                    from.getX() * 8.0;
-
-            double targetZ =
-                    from.getZ() * 8.0;
-
-            BorderManager border =
-                    game.getBorderManager();
-
-            LevelBlockPos nearest =
-                    null;
-
-            double nearestDistance =
-                    Double.MAX_VALUE;
-
-            for (LevelBlockPos pos :
-                    border.getUnlockedBlocks(overworld)) {
-
-                double dx =
-                        pos.x() - targetX;
-
-                double dz =
-                        pos.z() - targetZ;
-
-                double distance =
-                        dx * dx + dz * dz;
-
-                if (distance < nearestDistance) {
-
-                    nearestDistance =
-                            distance;
-
-                    nearest =
-                            pos;
-                }
-            }
-
-            if (nearest == null) {
-                return;
-            }
-
-            int x =
-                    nearest.x();
-
-            int z =
-                    nearest.z();
-
-            int y =
-                    overworld.getHighestBlockYAt(
-                            x,
-                            z
-                    ) + 1;
-
-            Location target =
-                    new Location(
-                            overworld,
-                            x + 0.5,
-                            y + 1.0,
-                            z + 0.5,
-                            from.getYaw(),
-                            from.getPitch()
-                    );
-
-            event.setTo(target);
-            event.setSearchRadius(16);
-            event.setCanCreatePortal(false);
-
-            createPortalFrame(
-                    target
+            target = portalManager.findOrCreateOverworldPortal(
+                    sourcePortal
             );
-        }
-    }
 
-    private void createPortalFrame(
-            Location location
-    ) {
-
-        World world =
-                location.getWorld();
-
-        if (world == null) {
+        } else {
+            event.setCancelled(true);
             return;
         }
 
-        int x =
-                location.getBlockX();
-
-        int y =
-                location.getBlockY();
-
-        int z =
-                location.getBlockZ();
-
-        for (int dx = -1; dx <= 2; dx++) {
-
-            world.getBlockAt(
-                    x + dx,
-                    y,
-                    z
-            ).setType(Material.OBSIDIAN, false);
-
-            world.getBlockAt(
-                    x + dx,
-                    y + 4,
-                    z
-            ).setType(Material.OBSIDIAN, false);
+        if (target == null
+                || target.getWorld() == null
+                || !target.getWorld().getName().equalsIgnoreCase(
+                destination.worldName()
+        )) {
+            event.setCancelled(true);
+            return;
         }
 
-        for (int dy = 1; dy <= 3; dy++) {
+        // Vanilla-Portalteleport verhindern.
+        event.setCancelled(true);
+        event.setCanCreatePortal(false);
 
-            world.getBlockAt(
-                    x - 1,
-                    y + dy,
-                    z
-            ).setType(Material.OBSIDIAN, false);
+        Location finalTarget = target.clone();
 
-            world.getBlockAt(
-                    x + 2,
-                    y + dy,
-                    z
-            ).setType(Material.OBSIDIAN, false);
-        }
+        Bukkit.getScheduler().runTask(
+                game.getPlugin(),
+                () -> {
+                    if (!event.getPlayer().isOnline()) return;
 
-        for (int dx = 0; dx <= 1; dx++) {
+                    Player player = event.getPlayer();
 
-            for (int dy = 1; dy <= 3; dy++) {
+                    if (player.teleport(
+                            finalTarget,
+                            PlayerTeleportEvent.TeleportCause.PLUGIN
+                    )) {
+                        player.setPortalCooldown(200);
+                        initializeDestination(player);
 
-                world.getBlockAt(
-                        x + dx,
-                        y + dy,
-                        z
-                ).setType(
-                        Material.NETHER_PORTAL,
-                        false
-                );
-            }
-        }
+                        BorderManager border = game.getBorderManager();
+
+                        border.getDisplayManager().refreshAll();
+                        border.getLineManager().refreshAll();
+
+                        if (player.getWorld().getName().equalsIgnoreCase(
+                                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD
+                                        .worldName()
+                        )) {
+                            faceUnlockedExit(player);
+                        }
+                    }
+                }
+        );
     }
 
-    private void faceUnlockedExit(
-            Player player
-    ) {
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void onPortalCreated(PortalCreateEvent event) {
 
-        World world =
-                player.getWorld();
+        if (!isLevelBlockWorld(event.getWorld())) return;
+
+        if (event.getReason() != PortalCreateEvent.CreateReason.FIRE
+                && event.getReason()
+                != PortalCreateEvent.CreateReason.NETHER_PAIR) {
+            return;
+        }
+
+        Location location = null;
+
+        for (BlockState state : event.getBlocks()) {
+            if (state.getType() == Material.NETHER_PORTAL) {
+                location = state.getLocation();
+                break;
+            }
+        }
+
+        if (location == null) return;
+
+        Location portalLocation = location.clone();
+
+        Bukkit.getScheduler().runTaskLater(
+                game.getPlugin(),
+                () -> portalManager.registerPortal(portalLocation),
+                1L
+        );
+    }
+
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void onPortalBreak(BlockBreakEvent event) {
+        Block block = event.getBlock();
+
+        if (!isLevelBlockWorld(block.getWorld())) return;
+
+        if (block.getType() != Material.OBSIDIAN
+                && block.getType() != Material.NETHER_PORTAL) {
+            return;
+        }
+
+        scheduleCleanup(block.getLocation());
+    }
+
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void onFluidFlow(BlockFromToEvent event) {
+
+        Block target = event.getToBlock();
+
+        if (!isLevelBlockWorld(target.getWorld())) return;
+        if (target.getType() != Material.NETHER_PORTAL) return;
+
+        scheduleCleanup(target.getLocation());
+    }
+
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+
+        if (!isLevelBlockWorld(
+                event.getBlockClicked().getWorld()
+        )) return;
+
+        if (event.getBucket() != Material.WATER_BUCKET
+                && event.getBucket() != Material.LAVA_BUCKET) {
+            return;
+        }
+
+        scheduleCleanup(
+                event.getBlockClicked()
+                        .getRelative(event.getBlockFace())
+                        .getLocation()
+        );
+    }
+
+    private void scheduleCleanup(Location location) {
+        Bukkit.getScheduler().runTaskLater(
+                game.getPlugin(),
+                () -> portalManager.removeInvalidPortalsNear(
+                        location, 24.0
+                ),
+                2L
+        );
+
+        Bukkit.getScheduler().runTaskLater(
+                game.getPlugin(),
+                () -> portalManager.removeInvalidPortalsNear(
+                        location, 24.0
+                ),
+                10L
+        );
+    }
+
+    private boolean isLevelBlockWorld(World world) {
+        if (world == null) return false;
+
+        String name = world.getName();
+
+        return name.equalsIgnoreCase(
+                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
+        ) || name.equalsIgnoreCase(
+                GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName()
+        );
+    }
+
+    private void initializeDestination(Player player) {
+
+        if (!player.isOnline()
+                || !game.isLevelBlockPlayer(player)) {
+            return;
+        }
+
+        BorderManager border = game.getBorderManager();
+        World world = player.getWorld();
+
+        if (border.isInitialized(world)) return;
+
+        Location location = player.getLocation()
+                .getBlock().getLocation()
+                .add(0.5, 0.0, 0.5);
+
+        border.initializePortalArea(location);
+    }
+
+    private void faceUnlockedExit(Player player) {
+
+        World world = player.getWorld();
 
         if (!world.getName().equalsIgnoreCase(
                 GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
-        )) {
-            return;
-        }
+        )) return;
 
-        BorderManager border =
-                game.getBorderManager();
+        BorderManager border = game.getBorderManager();
 
-        int x =
-                player.getLocation().getBlockX();
-
-        int z =
-                player.getLocation().getBlockZ();
+        int x = player.getLocation().getBlockX();
+        int z = player.getLocation().getBlockZ();
 
         int[][] directions = {
-                {1, 0},
-                {-1, 0},
-                {0, 1},
-                {0, -1}
+                {1, 0}, {-1, 0}, {0, 1}, {0, -1}
         };
 
         for (int[] direction : directions) {
-
-            int targetX =
-                    x + direction[0];
-
-            int targetZ =
-                    z + direction[1];
-
             if (!border.isUnlocked(
                     world,
-                    targetX,
-                    targetZ
-            )) {
-                continue;
-            }
+                    x + direction[0],
+                    z + direction[1]
+            )) continue;
 
-            Location location =
-                    player.getLocation();
+            Location location = player.getLocation();
 
             float yaw;
 
-            if (direction[0] == 1) {
-                yaw = -90.0f;
-            } else if (direction[0] == -1) {
-                yaw = 90.0f;
-            } else if (direction[1] == 1) {
-                yaw = 0.0f;
-            } else {
-                yaw = 180.0f;
-            }
+            if (direction[0] == 1) yaw = -90.0f;
+            else if (direction[0] == -1) yaw = 90.0f;
+            else if (direction[1] == 1) yaw = 0.0f;
+            else yaw = 180.0f;
 
             location.setYaw(yaw);
-
             player.teleport(location);
-
             return;
         }
-    }
-
-    private void initializeDestination(
-            Player player
-    ) {
-
-        if (!player.isOnline()) {
-            return;
-        }
-
-        if (!game.isLevelBlockPlayer(player)) {
-            return;
-        }
-
-        World world =
-                player.getWorld();
-
-        BorderManager border =
-                game.getBorderManager();
-
-        if (border.isInitialized(world)) {
-            return;
-        }
-
-        Location location =
-                player.getLocation()
-                        .getBlock()
-                        .getLocation()
-                        .add(
-                                0.5,
-                                0.0,
-                                0.5
-                        );
-
-        border.initializePortalArea(
-                location
-        );
     }
 }

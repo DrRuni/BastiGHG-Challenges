@@ -12,9 +12,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 import runi.myddns.challenges.core.utils.ResetMessageUtil;
-import runi.myddns.challenges.games.levelborder.manager.BorderDataManager;
-import runi.myddns.challenges.games.levelborder.manager.LevelBorderManager;
-import runi.myddns.challenges.games.levelborder.manager.ScoreboardManager;
+import runi.myddns.challenges.games.levelborder.managers.BorderDataManager;
+import runi.myddns.challenges.games.levelborder.managers.LevelBorderManager;
+import runi.myddns.challenges.games.levelborder.managers.ScoreboardManager;
 
 import java.util.ArrayList;
 import java.util.Arrays;

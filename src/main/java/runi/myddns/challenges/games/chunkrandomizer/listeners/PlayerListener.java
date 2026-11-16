@@ -1,4 +1,3 @@
-
 package runi.myddns.challenges.games.chunkrandomizer.listeners;
 
 import net.kyori.adventure.text.Component;
@@ -78,6 +77,11 @@ public class PlayerListener implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
+
+        if (event.getRespawnReason()
+                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
+            return;
+        }
 
         Player player = event.getPlayer();
 
