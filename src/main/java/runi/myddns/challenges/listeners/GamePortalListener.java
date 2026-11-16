@@ -74,12 +74,6 @@ public final class GamePortalListener implements Listener {
             return;
         }
 
-        if (currentTarget == targetWorld) {
-            return;
-        }
-
-        // Sicherheitskorrektur, wenn Vanilla die
-        // falsche Zielwelt ausgewählt hat.
         Location from = event.getFrom();
         double scale = GamePortalWorldResolver.netherScale(source);
 
