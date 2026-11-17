@@ -5,6 +5,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import runi.myddns.challenges.core.commands.*;
 import runi.myddns.challenges.core.display.LobbyButtonManager;
 import runi.myddns.challenges.core.display.LobbyDisplayManager;
+import runi.myddns.challenges.core.display.ServerStatsDisplayManager;
 import runi.myddns.challenges.core.files.PluginFileManager;
 import runi.myddns.challenges.core.game.*;
 import runi.myddns.challenges.core.gui.GameInfoGUI;
@@ -31,6 +32,11 @@ import static runi.myddns.challenges.core.utils.DisplayColor.*;
 
 public final class ChallengeMain extends JavaPlugin {
 
+
+    //TEST TPS
+    private ServerStatsDisplayManager serverStatsDisplayManager;
+
+
     private WorldSourceManager worldSourceManager;
     private GameWorldManager gameWorldManager;
     private LobbyWorldManager lobbyWorldManager;
@@ -55,6 +61,14 @@ public final class ChallengeMain extends JavaPlugin {
     public void onEnable() {
         ServerIconManager serverIconManager = new ServerIconManager(this);
 
+        serverStatsDisplayManager = new ServerStatsDisplayManager(this);
+        serverStatsDisplayManager.start();
+
+        getServer().getPluginManager().registerEvents(
+                new ServerStatsCommand(serverStatsDisplayManager),
+                this
+        );
+
         new PluginFileManager(this).checkFilesOnStartup();
 
         setupWorlds();
@@ -71,13 +85,9 @@ public final class ChallengeMain extends JavaPlugin {
         setupGames();
 
         gameInfoManager = new GameInfoManager(this);
-
         gameInfoGUI = new GameInfoGUI(this);
-
         worldSettingsGUI = new WorldSettingsGUI(this);
-
         LobbyButtonManager lobbyButtonManager = new LobbyButtonManager(this, lobbyDisplayManager, gameManager);
-
         playerGameDataManager = new PlayerGameDataManager(this);
         playerGameDataManager.startAutoSave();
         voteManager = new VoteManager(this);
@@ -92,9 +102,7 @@ public final class ChallengeMain extends JavaPlugin {
     private void setupWorlds() {
         worldSourceManager = new WorldSourceManager(this);
         gameWorldManager = new GameWorldManager(this, worldSourceManager);
-
         worldSourceManager.prepareAllWorlds();
-
         lobbyWorldManager = new LobbyWorldManager(this);
         lobbyWorldManager.loadWorld();
         gameResetManager = new GameResetManager(this);
@@ -111,7 +119,6 @@ public final class ChallengeMain extends JavaPlugin {
 
     private void setupGames() {
         gameStateManager = new GameStateManager(this);
-
         gameManager = new GameManager();
         gameManager.registerGame(new MobArmyBattleGame(this, lobbyDisplayManager));
         gameManager.registerGame(new LevelBorderGame(this));
@@ -209,6 +216,14 @@ public final class ChallengeMain extends JavaPlugin {
 
     @Override
     public void onDisable() {
+
+
+        //TEST TPS
+        if (serverStatsDisplayManager != null) {
+            serverStatsDisplayManager.stop();
+        }
+
+
 
         if (gameManager != null) {
 
