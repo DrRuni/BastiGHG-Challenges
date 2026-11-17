@@ -15,6 +15,7 @@ import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.games.levelblock.listeners.BorderBlockListener;
 import runi.myddns.challenges.games.levelblock.listeners.PlayerListener;
+import runi.myddns.challenges.games.levelblock.listeners.RespawnListener;
 import runi.myddns.challenges.games.levelblock.listeners.PortalListener;
 import runi.myddns.challenges.games.levelblock.managers.BorderManager;
 import runi.myddns.challenges.games.levelblock.commands.LevelBlockCommand;
@@ -40,6 +41,7 @@ public class LevelBlockGame implements ChallengeGame {
     private LevelBlockCommand levelBlockCommand;
     private final LevelBlockGameManager gameManager;
     private PlayerListener playerListener;
+    private RespawnListener respawnListener;
     private final GameTimerManager gameTimerManager;
     private final TimerManager timerManager;
     private PortalListener portalListener;
@@ -206,6 +208,7 @@ public class LevelBlockGame implements ChallengeGame {
                                                                     portalListener = new PortalListener(this, portalManager);
                                                                     borderBlockListener = new BorderBlockListener(this);
                                                                     playerListener = new PlayerListener(this);
+                                                                    respawnListener = new RespawnListener(this);
 
                                                                     Bukkit.getPluginManager()
                                                                             .registerEvents(
@@ -228,6 +231,12 @@ public class LevelBlockGame implements ChallengeGame {
                                                                     Bukkit.getPluginManager()
                                                                             .registerEvents(
                                                                                     playerListener,
+                                                                                    plugin
+                                                                            );
+
+                                                                    Bukkit.getPluginManager()
+                                                                            .registerEvents(
+                                                                                    respawnListener,
                                                                                     plugin
                                                                             );
                                                                 },
@@ -298,6 +307,10 @@ public class LevelBlockGame implements ChallengeGame {
             HandlerList.unregisterAll(playerListener);
         }
 
+        if (respawnListener != null) {
+            HandlerList.unregisterAll(respawnListener);
+        }
+
         for (BukkitTask task : gameTasks) {
             task.cancel();
         }
@@ -311,6 +324,7 @@ public class LevelBlockGame implements ChallengeGame {
         portalListener = null;
         borderBlockListener = null;
         playerListener = null;
+        respawnListener = null;
 
         PluginCommand command =
                 plugin.getCommand("levelblock");

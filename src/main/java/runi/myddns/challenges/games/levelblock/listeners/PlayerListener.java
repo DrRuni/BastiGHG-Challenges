@@ -6,7 +6,9 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.player.PlayerBedLeaveEvent;
+import org.bukkit.block.Block;
 import runi.myddns.challenges.core.utils.ColorUtil;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelblock.LevelBlockGame;
@@ -84,54 +86,24 @@ public class PlayerListener implements Listener {
     }
 
 
-    @EventHandler
-    public void onRespawn(PlayerRespawnEvent event) {
-
-        if (event.getRespawnReason()
-                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
-            return;
-        }
-
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBedLeave(PlayerBedLeaveEvent event) {
         Player player = event.getPlayer();
-
         if (!game.isLevelBlockPlayer(player)) return;
+        if (!player.getWorld().getName().equalsIgnoreCase(
+                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName())) return;
 
-        Location vanillaRespawn = event.getRespawnLocation();
+        Block bedBlock = event.getBed();
+        if (BedRespawnListener.topOfBed(game, bedBlock, player.getLocation()) == null) return;
 
-        if (vanillaRespawn.getWorld() != null) {
+        // Vanilla setzt die Aufstehposition nach dem Event fest.
+        Bukkit.getScheduler().runTask(game.getPlugin(), () -> {
+            if (!player.isOnline() || !game.isLevelBlockPlayer(player)) return;
+            if (!player.getWorld().equals(bedBlock.getWorld())) return;
 
-            String worldName = vanillaRespawn.getWorld().getName();
-
-            if (event.isBedSpawn()
-                    && worldName.equalsIgnoreCase(
-                    GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName())) {
-                return;
-            }
-
-            if (event.isAnchorSpawn()
-                    && worldName.equalsIgnoreCase(
-                    GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName())) {
-                return;
-            }
-        }
-
-        World world = Bukkit.getWorld(
-                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
-        );
-
-        if (world == null) return;
-
-        Location startLocation =
-                game.getBorderManager()
-                        .getDataManager()
-                        .getStartLocation(world);
-
-        if (startLocation != null) {
-            event.setRespawnLocation(startLocation);
-            return;
-        }
-
-        event.setRespawnLocation(world.getSpawnLocation());
+            Location target = BedRespawnListener.topOfBed(
+                    game, bedBlock, player.getLocation());
+            if (target != null) player.teleport(target);
+        });
     }
-
 }
