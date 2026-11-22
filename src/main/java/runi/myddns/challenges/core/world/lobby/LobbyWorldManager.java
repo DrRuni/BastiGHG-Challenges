@@ -69,6 +69,7 @@ public class LobbyWorldManager {
         lobbyWorld.setGameRule(GameRules.ADVANCE_WEATHER, false);
         lobbyWorld.setStorm(false);
         lobbyWorld.setThundering(false);
+        lobbyWorld.setClearWeatherDuration(0);
     }
 
     private void setSpawn() {
