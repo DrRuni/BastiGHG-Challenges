@@ -660,7 +660,9 @@ public class LevelBlockGame implements ChallengeGame {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!isLevelBlockPlayer(player)) continue;
 
+            plugin.getNightVisionManager().clearTracking(player);
             plugin.getPlayerGameDataManager().clearPlayerState(player);
+            worldSettingsManager.applyPlayerSettings(player);
             player.updateInventory();
         }
 

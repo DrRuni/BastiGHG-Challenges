@@ -4,11 +4,10 @@ import org.bukkit.Difficulty;
 import org.bukkit.GameRules;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import runi.myddns.challenges.ChallengeMain;
 
 import java.io.File;
 import java.util.Collection;
@@ -163,21 +162,8 @@ public class GameWorldSettingsManager {
         if (player == null) return;
         if (!worldNames.contains(player.getWorld().getName())) return;
 
-        if (nightVisionEnabled) {
-            player.addPotionEffect(
-                    new PotionEffect(
-                            PotionEffectType.NIGHT_VISION,
-                            Integer.MAX_VALUE,
-                            0,
-                            false,
-                            false
-                    )
-            );
-        } else {
-            player.removePotionEffect(
-                    PotionEffectType.NIGHT_VISION
-            );
-        }
+        ((ChallengeMain) plugin).getNightVisionManager()
+                .apply(player, nightVisionEnabled);
     }
 
     public void applyPlayerSettingsToAll() {

@@ -429,6 +429,8 @@ public class LevelBorderGame implements ChallengeGame {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!isLevelBorderPlayer(player)) continue;
             plugin.getPlayerGameDataManager().clearPlayerState(player);
+            plugin.getNightVisionManager().clearTracking(player);
+            worldSettingsManager.applyPlayerSettings(player);
             player.updateInventory();
         }
 

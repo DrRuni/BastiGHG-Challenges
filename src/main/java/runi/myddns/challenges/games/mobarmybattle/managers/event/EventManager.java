@@ -6,8 +6,6 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -373,9 +371,8 @@ public class EventManager {
                 player.removePotionEffect(effect.getType())
         );
 
-        player.addPotionEffect(
-                new PotionEffect(PotionEffectType.NIGHT_VISION, 999999, 0, false, false)
-        );
+        game.getPlugin().getNightVisionManager().clearTracking(player);
+        game.getWorldSettingsManager().applyPlayerSettings(player);
         player.updateInventory();
     }
 
@@ -557,7 +554,8 @@ public class EventManager {
 
         for (Player p : players) {
             game.getPlugin().getPlayerGameDataManager().clearPlayerState(p);
-
+            game.getPlugin().getNightVisionManager().clearTracking(p);
+            game.getWorldSettingsManager().applyPlayerSettings(p);
             p.setRespawnLocation(null, true);
             p.setGameMode(GameMode.SURVIVAL);
             p.setInvulnerable(false);

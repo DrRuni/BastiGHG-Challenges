@@ -531,32 +531,19 @@ public class ChunkRandomizerGame implements ChallengeGame {
             if (plugin.getGameWorldManager()
                     .isGamePlayer(player, getId())) {
 
-                plugin.getPlayerGameDataManager()
-                        .clearPlayerState(player);
-
+                plugin.getNightVisionManager().clearTracking(player);
+                plugin.getPlayerGameDataManager().clearPlayerState(player);
+                worldSettingsManager.applyPlayerSettings(player);
                 player.updateInventory();
             }
         }
 
-        // Challenge-Mob entfernen
         mobManager.reset();
-
-        // WorldBorder entfernen und Event stoppen
         startManager.stop();
-
-        // Bereits umgewandelte Chunks zurücksetzen
         randomizerManager.reset();
-
-        // Gespeicherte Spieldaten zurücksetzen
         dataManager.reset();
-
-        // Gespeicherte Inventare und Spielerzustände zurücksetzen
-        plugin.getPlayerGameDataManager()
-                .resetGamePlayerData(getId());
-
-        // Timer wieder bei 0 laden
+        plugin.getPlayerGameDataManager().resetGamePlayerData(getId());
         timerManager.load();
-
         plugin.getLogger().info(
                 "ChunkRandomizer: GameData vollständig zurückgesetzt."
         );
@@ -564,7 +551,6 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
     @Override
     public void leavePlayer(Player player) {
-        // Später: spielerspezifische Chunk- und Border-Zustände entfernen.
     }
 
     @Override

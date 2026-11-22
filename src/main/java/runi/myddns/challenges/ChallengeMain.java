@@ -13,6 +13,7 @@ import runi.myddns.challenges.core.gui.LanguageSelectionGUI;
 import runi.myddns.challenges.core.gui.WorldSettingsGUI;
 import runi.myddns.challenges.core.game.info.GameInfoManager;
 import runi.myddns.challenges.core.language.LanguageManager;
+import runi.myddns.challenges.core.player.NightVisionManager;
 import runi.myddns.challenges.core.player.PlayerGameDataListener;
 import runi.myddns.challenges.core.player.PlayerGameDataManager;
 import runi.myddns.challenges.core.reset.GameResetManager;
@@ -46,6 +47,7 @@ public final class ChallengeMain extends JavaPlugin {
     private GameManager gameManager;
     private GameStateManager gameStateManager;
     private PlayerGameDataManager playerGameDataManager;
+    private NightVisionManager nightVisionManager;
     private WorldSettingsGUI worldSettingsGUI;
     private GameResetManager gameResetManager;
     private VoteManager voteManager;
@@ -88,6 +90,8 @@ public final class ChallengeMain extends JavaPlugin {
         gameInfoGUI = new GameInfoGUI(this);
         worldSettingsGUI = new WorldSettingsGUI(this);
         LobbyButtonManager lobbyButtonManager = new LobbyButtonManager(this, lobbyDisplayManager, gameManager);
+        nightVisionManager = new NightVisionManager(this);
+        nightVisionManager.startDurationTicker();
         playerGameDataManager = new PlayerGameDataManager(this);
         playerGameDataManager.startAutoSave();
         voteManager = new VoteManager(this);
@@ -139,6 +143,7 @@ public final class ChallengeMain extends JavaPlugin {
         getServer().getPluginManager().registerEvents(serverIconManager, this);
         getServer().getPluginManager().registerEvents(new PlayerJoinListener(this), this);
         getServer().getPluginManager().registerEvents(new PlayerGameDataListener(this), this);
+        getServer().getPluginManager().registerEvents(nightVisionManager, this);
         getServer().getPluginManager().registerEvents(new UltraUltraHardcoreListener(this), this);
         getServer().getPluginManager().registerEvents(gameInfoGUI, this);
         getServer().getPluginManager().registerEvents(new ProtectedEntityCommandListener(), this);
@@ -264,7 +269,7 @@ public final class ChallengeMain extends JavaPlugin {
         Bukkit.getConsoleSender().sendMessage("");
     }
 
-    public String getDisplayVersion() {return "V" + getPluginMeta().getVersion();}
+    public String getDisplayVersion() { return "V" + getPluginMeta().getVersion();}
     public GameManager getGameManager() { return gameManager; }
     public LobbyWorldManager getLobbyWorldManager() { return lobbyWorldManager; }
     public LobbyDisplayManager getLobbyDisplayManager() { return lobbyDisplayManager; }
@@ -275,8 +280,9 @@ public final class ChallengeMain extends JavaPlugin {
     public WorldSourceManager getWorldSourceManager() { return worldSourceManager; }
     public GameWorldManager getGameWorldManager() { return gameWorldManager; }
     public WorldSettingsGUI getWorldSettingsGUI() { return worldSettingsGUI;}
-    public GameResetManager getGameResetManager() {return gameResetManager;}
-    public VoteManager getVoteManager() {return voteManager;}
-    public GameInfoGUI getGameInfoGUI() {return gameInfoGUI;}
-    public GameInfoManager getGameInfoManager() {return gameInfoManager;}
+    public GameResetManager getGameResetManager() { return gameResetManager;}
+    public VoteManager getVoteManager() { return voteManager;}
+    public GameInfoGUI getGameInfoGUI() { return gameInfoGUI;}
+    public GameInfoManager getGameInfoManager() { return gameInfoManager;}
+    public NightVisionManager getNightVisionManager() { return nightVisionManager;}
 }

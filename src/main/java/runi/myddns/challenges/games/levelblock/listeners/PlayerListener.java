@@ -85,7 +85,6 @@ public class PlayerListener implements Listener {
         );
     }
 
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBedLeave(PlayerBedLeaveEvent event) {
         Player player = event.getPlayer();

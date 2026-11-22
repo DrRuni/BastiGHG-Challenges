@@ -5,11 +5,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerChangedWorldEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.*;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 
 public class PlayerGameDataListener implements Listener {
@@ -109,11 +107,12 @@ public class PlayerGameDataListener implements Listener {
         }
 
         if (newGameId == null) {
-
             playerGameDataManager.clearPotionEffects(player);
-
+            plugin.getNightVisionManager().clearTracking(player);
             return;
         }
+
+        plugin.getNightVisionManager().clearTracking(player);
 
         if (playerGameDataManager
                 .hasPlayerData(
@@ -135,6 +134,32 @@ public class PlayerGameDataListener implements Listener {
                             player
                     );
         }
+        applyGameSettings(player, newGameId);
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+
+        if (event.getRespawnReason()
+                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+
+            if (!player.isOnline()) return;
+
+            plugin.getNightVisionManager().clearTracking(player);
+
+            String gameId = getGameId(player.getWorld());
+
+            if (gameId == null) return;
+
+            applyGameSettings(player, gameId);
+
+        }, 1L);
     }
 
     @SuppressWarnings("unused")
@@ -152,6 +177,7 @@ public class PlayerGameDataListener implements Listener {
                 );
 
         if (gameId == null) {
+            plugin.getNightVisionManager().clearTracking(player);
             return;
         }
 
@@ -160,6 +186,8 @@ public class PlayerGameDataListener implements Listener {
                         player,
                         gameId
                 );
+
+        plugin.getNightVisionManager().clearTracking(player);
     }
 
     @SuppressWarnings("unused")
@@ -187,8 +215,11 @@ public class PlayerGameDataListener implements Listener {
                                     );
 
                             if (gameId == null) {
+                                plugin.getNightVisionManager().clearTracking(player);
                                 return;
                             }
+
+                            plugin.getNightVisionManager().clearTracking(player);
 
                             if (playerGameDataManager
                                     .hasPlayerData(
@@ -210,6 +241,8 @@ public class PlayerGameDataListener implements Listener {
                                                 player
                                         );
                             }
+
+                            applyGameSettings(player, gameId);
 
                         },
                         2L
@@ -237,5 +270,15 @@ public class PlayerGameDataListener implements Listener {
         }
 
         return null;
+    }
+
+    private void applyGameSettings(Player player, String gameId) {
+        if (gameId == null) return;
+
+        ChallengeGame game = plugin.getGameManager().getGame(gameId);
+
+        if (game == null || !game.isLoaded()) return;
+
+        game.getWorldSettingsManager().applyPlayerSettings(player);
     }
 }

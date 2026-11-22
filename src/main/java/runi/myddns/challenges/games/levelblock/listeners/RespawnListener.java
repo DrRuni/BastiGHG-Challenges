@@ -27,14 +27,12 @@ public class RespawnListener implements Listener {
 
         Location vanillaRespawn = event.getRespawnLocation();
 
-        // Gültige Nether-Respawnanker nicht überschreiben.
         if (event.isAnchorSpawn() && vanillaRespawn.getWorld() != null
                 && vanillaRespawn.getWorld().getName().equalsIgnoreCase(
                 GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName())) {
             return;
         }
 
-        // Der gespeicherte Bett-Spawn zeigt normalerweise direkt auf das Bett.
         Location stored = player.getRespawnLocation();
         if (stored != null && stored.getWorld() != null
                 && stored.getWorld().getName().equalsIgnoreCase(
@@ -46,8 +44,6 @@ public class RespawnListener implements Listener {
             }
         }
 
-        // Falls Minecraft bereits einen Bett-Spawn erkannt hat, dessen Position
-        // neben dem Bett liegt, suchen wir das zugehörige Bett in der Nähe.
         if (event.isBedSpawn() && vanillaRespawn.getWorld() != null
                 && vanillaRespawn.getWorld().getName().equalsIgnoreCase(
                 GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName())) {

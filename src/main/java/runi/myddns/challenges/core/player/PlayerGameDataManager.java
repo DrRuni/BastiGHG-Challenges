@@ -14,7 +14,6 @@ import runi.myddns.challenges.core.world.GameWorldDefinition;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -108,9 +107,8 @@ public class PlayerGameDataManager {
 
         config.set(
                 "effects",
-                new ArrayList<>(
-                        player.getActivePotionEffects()
-                )
+                plugin.getNightVisionManager()
+                        .getEffectsForSave(player)
         );
 
         saveLocation(

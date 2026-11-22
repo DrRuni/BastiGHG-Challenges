@@ -5,8 +5,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.language.LanguageManager;
@@ -368,10 +366,6 @@ public class GameResetManager {
             ChallengeGame game
     ) {
 
-        boolean nightVision =
-                game.getWorldSettingsManager()
-                        .isNightVisionEnabled();
-
         for (Player player : Bukkit.getOnlinePlayers()) {
 
             if (!plugin.getGameWorldManager()
@@ -383,25 +377,9 @@ public class GameResetManager {
                 continue;
             }
 
-            plugin.getPlayerGameDataManager()
-                    .clearPlayerState(
-                            player
-                    );
-
-            if (nightVision) {
-
-                player.addPotionEffect(
-                        new PotionEffect(
-                                PotionEffectType.NIGHT_VISION,
-                                999999,
-                                0,
-                                false,
-                                false,
-                                false
-                        )
-                );
-            }
-
+            plugin.getPlayerGameDataManager().clearPlayerState(player);
+            plugin.getNightVisionManager().clearTracking(player);
+            game.getWorldSettingsManager().applyPlayerSettings(player);
             player.updateInventory();
         }
     }
