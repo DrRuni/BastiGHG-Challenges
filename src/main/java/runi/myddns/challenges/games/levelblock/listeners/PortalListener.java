@@ -54,7 +54,6 @@ public final class PortalListener implements Listener {
             return;
         }
 
-        // Anzeigen nach dem Weltwechsel aktualisieren.
         Bukkit.getScheduler().runTaskLater(
                 game.getPlugin(),
                 () -> {
@@ -299,6 +298,10 @@ public final class PortalListener implements Listener {
 
         BorderManager border = game.getBorderManager();
         World world = player.getWorld();
+
+        if (!game.getLevelBlockGameManager().isStarted()) {
+            return;
+        }
 
         if (border.isInitialized(world)) return;
 
