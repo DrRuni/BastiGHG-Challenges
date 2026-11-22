@@ -57,7 +57,13 @@ public class LevelBlockGameManager {
         for (Player player : world.getPlayers()) {
             if (!game.isLevelBlockPlayer(player)) continue;
 
-            player.teleport(start);
+            Location target = start.clone();
+            Location current = player.getLocation();
+
+            target.setYaw(current.getYaw());
+            target.setPitch(current.getPitch());
+
+            player.teleport(target);
         }
 
         borderManager.getDisplayManager().refreshAll();
@@ -67,19 +73,19 @@ public class LevelBlockGameManager {
         return true;
     }
 
-    public void resetGame(World world) {
-        if (world == null) return;
-
-        dataManager.resetWorld(world);
-        dataManager.setEventStarted(false);
-
-        game.getTimerManager().reset();
-        game.getTimerDisplayManager().clearAll();
-
-        borderManager.getLineManager().reset();
-        borderManager.getDisplayManager().refreshAll();
-        borderManager.getLineManager().refreshAll();
-    }
+//    public void resetGame(World world) {
+//        if (world == null) return;
+//
+//        dataManager.resetWorld(world);
+//        dataManager.setEventStarted(false);
+//
+//        game.getTimerManager().reset();
+//        game.getTimerDisplayManager().clearAll();
+//
+//        borderManager.getLineManager().reset();
+//        borderManager.getDisplayManager().refreshAll();
+//        borderManager.getLineManager().refreshAll();
+//    }
 
     public boolean isStarted() {
         return dataManager.isEventStarted();
