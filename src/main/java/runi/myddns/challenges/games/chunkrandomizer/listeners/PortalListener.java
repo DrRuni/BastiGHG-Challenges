@@ -15,7 +15,6 @@ import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.event.world.PortalCreateEvent;
 import runi.myddns.challenges.core.world.GamePortalRouter;
-import runi.myddns.challenges.core.world.GamePortalWorldResolver;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
 import runi.myddns.challenges.games.chunkrandomizer.managers.PortalManager;
