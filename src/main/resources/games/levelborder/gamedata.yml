@@ -4,14 +4,17 @@ filemanagement:
   locked: false
   protect-values: true
 
-# Levelborder Data
+# LevelBorder Data
 
 border:
-  world: null
-  center: null
+  centers:
+    world_levelborder: null
+    world_levelborder_nether: null
+    world_levelborder_the_end: null
   size: 3.0
   active: false
   max-total-level: 0
+
 scoreboard:
   visible: false
 

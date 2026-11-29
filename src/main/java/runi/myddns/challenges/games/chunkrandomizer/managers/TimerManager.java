@@ -14,7 +14,7 @@ public class TimerManager {
 
     private final ChallengeMain plugin;
     private final GameTimerManager timerManager;
-    private final ChunkRandomizerStartManager startManager;
+    private final StartManager startManager;
 
     private BukkitTask task;
     private float gradientTick = 0f;
@@ -22,7 +22,7 @@ public class TimerManager {
     public TimerManager(
             ChallengeMain plugin,
             GameTimerManager timerManager,
-            ChunkRandomizerStartManager startManager
+            StartManager startManager
     ) {
         this.plugin = plugin;
         this.timerManager = timerManager;

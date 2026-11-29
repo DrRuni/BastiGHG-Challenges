@@ -31,17 +31,13 @@ public class LevelBorderGame implements ChallengeGame {
     private final List<Listener> registeredListeners = new ArrayList<>();
     private final List<BukkitTask> gameTasks = new ArrayList<>();
     private final LanguageManager languageManager;
-
     private boolean loaded = false;
-
     private FileConfiguration config;
     private boolean loading = false;
-
     private BorderDataManager dataManager;
     private LevelBorderManager borderManager;
     private ScoreboardManager scoreboardManager;
     private TimerManager timerManager;
-    private PortalManager portalManager;
     private MobSpawnManager mobSpawnManager;
     private PlayerListener playerListener;
 
@@ -159,7 +155,6 @@ public class LevelBorderGame implements ChallengeGame {
                                         () -> runStep(
                                                 languageManager.get("loading.prepare"),
                                                 () -> {
-                                                    portalManager.loadAllPortals();
                                                     scoreboardManager.startUpdater();
                                                     mobSpawnManager.start();
                                                 },
@@ -176,12 +171,11 @@ public class LevelBorderGame implements ChallengeGame {
         scoreboardManager = new ScoreboardManager(this, dataManager);
         timerManager = new TimerManager(this, dataManager);
         borderManager = new LevelBorderManager(this, dataManager);
-        portalManager = new PortalManager(this, dataManager);
         mobSpawnManager = new MobSpawnManager(this, dataManager, borderManager);
     }
 
     private void registerListeners() {
-        registerListener(new PortalListener(this, portalManager, dataManager));
+        registerListener(new PortalListener(this, borderManager));
         playerListener = new PlayerListener(this, borderManager, scoreboardManager);
         registerListener(playerListener);
     }
@@ -280,7 +274,6 @@ public class LevelBorderGame implements ChallengeGame {
         plugin.getGameWorldManager().unloadGameWorlds(getId(), true);
 
         mobSpawnManager = null;
-        portalManager = null;
         timerManager = null;
         scoreboardManager = null;
         borderManager = null;
@@ -445,7 +438,6 @@ public class LevelBorderGame implements ChallengeGame {
         scoreboardManager.reset();
         borderManager.resetBorder(null);
         timerManager.reset();
-        portalManager.clearPortalWorldData();
     }
 
     public FileConfiguration getConfig() {return config;}

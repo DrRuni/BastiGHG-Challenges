@@ -11,6 +11,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -18,7 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
-public class ChunkRandomizerManager implements Listener {
+public class ChallengeManager implements Listener {
 
     private static final Set<Material> EXCLUDED_BLOCKS = Set.of(
             Material.BEDROCK,
@@ -97,17 +98,17 @@ public class ChunkRandomizerManager implements Listener {
                     .toArray(Material[]::new);
 
     private final ChallengeMain plugin;
-    private final ChunkRandomizerBorderManager borderManager;
-    private final ChunkRandomizerStartManager startManager;
-    private final ChunkRandomizerDataManager dataManager;
+    private final BorderManager borderManager;
+    private final StartManager startManager;
+    private final DataManager dataManager;
     private final Consumer<Location> onNextChunk;
     private final Set<String> processedChunks = new HashSet<>();
 
-    public ChunkRandomizerManager(
+    public ChallengeManager(
             ChallengeMain plugin,
-            ChunkRandomizerBorderManager borderManager,
-            ChunkRandomizerStartManager startManager,
-            ChunkRandomizerDataManager dataManager,
+            BorderManager borderManager,
+            StartManager startManager,
+            DataManager dataManager,
             Consumer<Location> onNextChunk
     ) {
         this.plugin = plugin;
@@ -123,7 +124,7 @@ public class ChunkRandomizerManager implements Listener {
         Location from = event.getFrom();
         Location to = event.getTo();
 
-        if (to == null || to.getWorld() == null) return;
+        if (to.getWorld() == null) return;
 
         if (from.getWorld() == to.getWorld()
                 && (from.getBlockX() >> 4) == (to.getBlockX() >> 4)
@@ -131,8 +132,7 @@ public class ChunkRandomizerManager implements Listener {
             return;
         }
 
-        if (!plugin.getGameWorldManager()
-                .isGameWorld(to.getWorld(), "chunkrandomizer")) {
+        if (!isRandomizerWorld(to.getWorld())) {
             return;
         }
 
@@ -170,8 +170,7 @@ public class ChunkRandomizerManager implements Listener {
         World world = location.getWorld();
         if (world == null) return;
 
-        if (!plugin.getGameWorldManager()
-                .isGameWorld(world, "chunkrandomizer")) {
+        if (!isRandomizerWorld(world)) {
             return;
         }
 
@@ -199,7 +198,15 @@ public class ChunkRandomizerManager implements Listener {
                         Block block = chunk.getBlock(x, y, z);
                         Material current = block.getType();
 
-                        // Luft, Höhlen und Bedrock erhalten
+                        // Bestehende Portale und ihre Rahmen schützen.
+                        if (current == Material.OBSIDIAN
+                                || current == Material.NETHER_PORTAL
+                                || current == Material.END_PORTAL
+                                || current == Material.END_PORTAL_FRAME
+                                || current == Material.END_GATEWAY) {
+                            continue;
+                        }
+
                         if (current.isAir() || current == Material.BEDROCK) {
                             continue;
                         }
@@ -243,5 +250,17 @@ public class ChunkRandomizerManager implements Listener {
 
     public void reset() {
         processedChunks.clear();
+    }
+
+    private boolean isRandomizerWorld(World world) {
+        if (world == null) return false;
+
+        String name = world.getName();
+
+        return name.equals(
+                GameWorldDefinition.CHUNK_RANDOMIZER_OVERWORLD.worldName()
+        ) || name.equals(
+                GameWorldDefinition.CHUNK_RANDOMIZER_NETHER.worldName()
+        );
     }
 }

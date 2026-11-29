@@ -7,17 +7,18 @@ import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 
-public class ChunkRandomizerStartManager {
+public class StartManager {
 
     private final ChallengeMain plugin;
-    private final ChunkRandomizerBorderManager borderManager;
+    private final BorderManager borderManager;
 
     private boolean started = false;
 
-    public ChunkRandomizerStartManager(
+    public StartManager(
             ChallengeMain plugin,
-            ChunkRandomizerBorderManager borderManager
+            BorderManager borderManager
     ) {
         this.plugin = plugin;
         this.borderManager = borderManager;
@@ -36,11 +37,15 @@ public class ChunkRandomizerStartManager {
             return false;
         }
 
-        if (!plugin.getGameWorldManager()
-                .isGameWorld(initiator.getWorld(), "chunkrandomizer")) {
+        World world = initiator.getWorld();
 
+        if (!world.getName().equals(
+                GameWorldDefinition.CHUNK_RANDOMIZER_OVERWORLD.worldName()
+        ) && !world.getName().equals(
+                GameWorldDefinition.CHUNK_RANDOMIZER_NETHER.worldName()
+        )) {
             initiator.sendMessage(
-                    "§cDu musst dich in einer ChunkRandomizer-Welt befinden."
+                    "§cChunkRandomizer kann nicht im End gestartet werden."
             );
             return false;
         }
@@ -52,6 +57,7 @@ public class ChunkRandomizerStartManager {
         started = true;
 
         int teleported = 0;
+
 
         for (Player player : Bukkit.getOnlinePlayers()) {
 
@@ -68,6 +74,7 @@ public class ChunkRandomizerStartManager {
                 teleported++;
             }
         }
+
 
         plugin.getGameStateManager().setStarted(true);
 
@@ -90,7 +97,7 @@ public class ChunkRandomizerStartManager {
         return true;
     }
 
-    public boolean restore(ChunkRandomizerDataManager dataManager) {
+    public boolean restore(DataManager dataManager) {
 
         if (started || dataManager == null || !dataManager.isStarted()) {
             return false;

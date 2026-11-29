@@ -28,31 +28,6 @@ public class PortalManager {
         }
     }
 
-    public void loadAllPortals() {
-        for (World world : Bukkit.getWorlds()) {
-            loadWorldPortals(world);
-        }
-    }
-
-    private void loadWorldPortals(World world) {
-
-        File file = new File(portalDir, world.getName() + ".yml");
-        List<Location> list = new ArrayList<>();
-
-        if (file.exists()) {
-            YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
-            for (String key : cfg.getKeys(false)) {
-                list.add(new Location(
-                        world,
-                        cfg.getDouble(key + ".x"),
-                        cfg.getDouble(key + ".y"),
-                        cfg.getDouble(key + ".z")
-                ));
-            }
-        }
-        portalCache.put(world, list);
-    }
-
     private List<Location> loadPortals(World world) {
         File file = new File(portalDir, world.getName() + ".yml");
         List<Location> result = new ArrayList<>();
@@ -63,43 +38,6 @@ public class PortalManager {
                     cfg.getDouble(key + ".y"), cfg.getDouble(key + ".z")));
         }
         return result;
-    }
-
-    public Location getNearestPortal(Location target) {
-
-        if (target == null || target.getWorld() == null) return null;
-
-        World world = target.getWorld();
-        List<Location> portals = portalCache.computeIfAbsent(world, ignored -> loadPortals(world));
-
-        if (portals.isEmpty()) return null;
-
-        Location nearest = null;
-        double nearestDistance = Double.MAX_VALUE;
-        boolean changed = false;
-
-        Iterator<Location> iterator = portals.iterator();
-
-        while (iterator.hasNext()) {
-            Location stored = iterator.next();
-
-            if (!isActivePortal(stored, true)) {
-                iterator.remove();
-                changed = true;
-                continue;
-            }
-
-            double distance = stored.distanceSquared(target);
-
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = stored;
-            }
-        }
-
-        if (changed) saveWorldPortals(world);
-
-        return nearest != null ? nearest.clone() : null;
     }
 
     public void registerPortal(Location center) {
@@ -147,7 +85,7 @@ public class PortalManager {
         World world = changedBlock.getWorld();
         List<Location> portals = portalCache.computeIfAbsent(world, ignored -> loadPortals(world));
 
-        if (portals == null || portals.isEmpty()) return;
+        if (portals.isEmpty()) return;
 
         boolean changed = false;
         double squaredRadius = radius * radius;
@@ -172,47 +110,6 @@ public class PortalManager {
     public Location findPortalCenter(Location start) {
         return PortalStructure.findPortalCenter(start);
     }
-
-    public Location createOverworldPortal(World overworld, Location fromNether) {
-
-        int x = fromNether.getBlockX() * 8;
-        int z = fromNether.getBlockZ() * 8;
-
-        Chunk c = overworld.getChunkAt(x >> 4, z >> 4);
-        if (!c.isLoaded()) c.load();
-
-        int y = overworld.getHighestBlockYAt(x, z) + 1;
-
-        clearArea(overworld, x, y, z);
-        buildPortal(overworld, x, y, z);
-
-        Location center = new Location(overworld, x + 0.5, y + 1, z + 0.5);
-        registerPortal(center);
-        return center;
-    }
-
-    public Location createNetherPortal(World nether, Location fromOverworld) {
-
-        int x = Math.floorDiv(fromOverworld.getBlockX(), 8);
-        int z = Math.floorDiv(fromOverworld.getBlockZ(), 8);
-
-        Chunk c = nether.getChunkAt(x >> 4, z >> 4);
-        if (!c.isLoaded()) c.load();
-
-        int y = findSafeNetherY(nether, x, z);
-
-        clearArea(nether, x, y, z);
-        buildPortal(nether, x, y, z);
-        PortalStructure.createSafeNetherExit(nether, x, y, z);
-
-        Location center = new Location(nether, x + 0.5, y + 1, z + 0.5);
-        registerPortal(center);
-        return center;
-    }
-
-
-
-
 
     private void buildPortal(World w, int x, int y, int z) {
         for (int dx = -1; dx <= 2; dx++) {
@@ -336,4 +233,133 @@ public class PortalManager {
             }
         }
     }
+
+
+    public Location getPortalInChunk(Location anchor) {
+
+        if (anchor == null || anchor.getWorld() == null) {
+            return null;
+        }
+
+        World world = anchor.getWorld();
+
+        List<Location> portals = portalCache.computeIfAbsent(
+                world, this::loadPortals
+        );
+
+        Location nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        boolean changed = false;
+
+        Iterator<Location> iterator = portals.iterator();
+
+        while (iterator.hasNext()) {
+
+            Location stored = iterator.next();
+
+            if (!isActivePortal(stored, true)) {
+                iterator.remove();
+                changed = true;
+                continue;
+            }
+
+            if (!isPortalInsideChunk(stored, anchor)) {
+                continue;
+            }
+
+            double distance = stored.distanceSquared(anchor);
+
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = stored;
+            }
+        }
+
+        if (changed) {
+            saveWorldPortals(world);
+        }
+
+        return nearest != null ? nearest.clone() : null;
+    }
+
+
+    public Location createPortalInChunk(Location anchor) {
+
+        if (anchor == null || anchor.getWorld() == null) {
+            return null;
+        }
+
+        World world = anchor.getWorld();
+
+        // Mittelpunkt des gespeicherten Chunks.
+        int chunkX = anchor.getBlockX() >> 4;
+        int chunkZ = anchor.getBlockZ() >> 4;
+
+        int x = chunkX * 16 + 8;
+        int z = chunkZ * 16 + 8;
+
+        world.getChunkAt(chunkX, chunkZ).load();
+
+        int y;
+
+        if (world.getEnvironment() == World.Environment.NETHER) {
+            y = findSafeNetherY(world, x, z);
+        } else {
+            y = world.getHighestBlockYAt(x, z) + 1;
+        }
+
+        y = Math.clamp(
+                y,
+                world.getMinHeight() + 2,
+                world.getMaxHeight() - 6
+        );
+
+        clearArea(world, x, y, z);
+        buildPortal(world, x, y, z);
+
+        if (world.getEnvironment() == World.Environment.NETHER) {
+            PortalStructure.createSafeNetherExit(world, x, y, z);
+        }
+
+        Location center = new Location(
+                world,
+                x + 0.5,
+                y + 1.0,
+                z + 0.5
+        );
+
+        registerPortal(center);
+
+        return center;
+    }
+
+    private boolean isPortalInsideChunk(
+            Location portal,
+            Location anchor
+    ) {
+        if (portal == null || anchor == null
+                || portal.getWorld() == null
+                || portal.getWorld() != anchor.getWorld()) {
+            return false;
+        }
+
+        int minX = (anchor.getBlockX() >> 4) * 16;
+        int minZ = (anchor.getBlockZ() >> 4) * 16;
+
+        int maxX = minX + 15;
+        int maxZ = minZ + 15;
+
+        // Konservativer Sicherheitsabstand für einen
+        // normalen Netherportalrahmen.
+        int margin = 3;
+
+        int x = portal.getBlockX();
+        int z = portal.getBlockZ();
+
+        return x >= minX + margin
+                && x <= maxX - margin
+                && z >= minZ + margin
+                && z <= maxZ - margin;
+    }
+
 }

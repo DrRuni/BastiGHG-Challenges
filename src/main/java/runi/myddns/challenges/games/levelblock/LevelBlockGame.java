@@ -13,16 +13,9 @@ import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.core.language.LanguageManager;
-import runi.myddns.challenges.games.levelblock.listeners.BorderBlockListener;
-import runi.myddns.challenges.games.levelblock.listeners.PlayerListener;
-import runi.myddns.challenges.games.levelblock.listeners.RespawnListener;
-import runi.myddns.challenges.games.levelblock.listeners.PortalListener;
-import runi.myddns.challenges.games.levelblock.managers.BorderManager;
+import runi.myddns.challenges.games.levelblock.listeners.*;
+import runi.myddns.challenges.games.levelblock.managers.*;
 import runi.myddns.challenges.games.levelblock.commands.LevelBlockCommand;
-import runi.myddns.challenges.games.levelblock.listeners.MoveListener;
-import runi.myddns.challenges.games.levelblock.managers.LevelBlockGameManager;
-import runi.myddns.challenges.games.levelblock.managers.PortalManager;
-import runi.myddns.challenges.games.levelblock.managers.TimerManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +38,6 @@ public class LevelBlockGame implements ChallengeGame {
     private final GameTimerManager gameTimerManager;
     private final TimerManager timerManager;
     private PortalListener portalListener;
-    private final PortalManager portalManager;
     private final LanguageManager languageManager;
 
     private boolean loaded;
@@ -57,7 +49,6 @@ public class LevelBlockGame implements ChallengeGame {
         this.lobbyDisplayManager = plugin.getLobbyDisplayManager();
         this.languageManager = plugin.getLanguageManager().forGroup(getId());
         this.borderManager = new BorderManager(this);
-        this.portalManager = new PortalManager(this);
         this.gameManager = new LevelBlockGameManager(this, borderManager);
         this.gameTimerManager = new GameTimerManager(plugin, getId());
         this.timerManager = new TimerManager(this, gameTimerManager);
@@ -205,7 +196,7 @@ public class LevelBlockGame implements ChallengeGame {
                                                                 () -> {
 
                                                                     moveListener = new MoveListener(this);
-                                                                    portalListener = new PortalListener(this, portalManager);
+                                                                    portalListener = new PortalListener(this);
                                                                     borderBlockListener = new BorderBlockListener(this);
                                                                     playerListener = new PlayerListener(this);
                                                                     respawnListener = new RespawnListener(this);
@@ -649,6 +640,20 @@ public class LevelBlockGame implements ChallengeGame {
         );
     }
 
+    public boolean isLevelBlockWorld(World world) {
+
+        if (world == null) return false;
+
+        String name = world.getName();
+
+        return name.equalsIgnoreCase(
+                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
+        ) || name.equalsIgnoreCase(
+                GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName()
+        ) || name.equalsIgnoreCase(
+                GameWorldDefinition.LEVEL_BLOCK_END.worldName()
+        );
+    }
 
     public void resetPlayerData() {
 
@@ -681,7 +686,6 @@ public class LevelBlockGame implements ChallengeGame {
         borderManager.getLineManager().reset();
         borderManager.getDisplayManager().refreshAll();
         borderManager.getLineManager().refreshAll();
-        portalManager.clearPortalWorldData();
     }
 
     @Override

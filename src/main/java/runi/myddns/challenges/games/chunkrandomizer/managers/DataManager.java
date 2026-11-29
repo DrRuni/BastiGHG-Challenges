@@ -5,18 +5,22 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.logging.Level;
 
-public class ChunkRandomizerDataManager {
+public class DataManager {
 
     private static final String RESOURCE_PATH =
             "games/chunkrandomizer/gamedata.yml";
@@ -26,7 +30,7 @@ public class ChunkRandomizerDataManager {
 
     private FileConfiguration data;
 
-    public ChunkRandomizerDataManager(ChallengeMain plugin) {
+    public DataManager(ChallengeMain plugin) {
         this.plugin = plugin;
 
         this.dataFile = new File(
@@ -151,11 +155,11 @@ public class ChunkRandomizerDataManager {
     }
 
     public void saveOriginalBorder(
-            ChunkRandomizerBorderManager borderManager
+            BorderManager borderManager
     ) {
         if (data == null) return;
 
-        ChunkRandomizerBorderManager.BorderState state =
+        BorderManager.BorderState state =
                 borderManager.getOriginalBorderState();
 
         if (state == null) return;
@@ -171,14 +175,14 @@ public class ChunkRandomizerDataManager {
     }
 
     public void restoreOriginalBorder(
-            ChunkRandomizerBorderManager borderManager
+            BorderManager borderManager
     ) {
         if (data == null || !data.contains("border.original.size")) {
             return;
         }
 
         borderManager.setOriginalBorderState(
-                new ChunkRandomizerBorderManager.BorderState(
+                new BorderManager.BorderState(
                         data.getDouble("border.original.center.x"),
                         data.getDouble("border.original.center.z"),
                         data.getDouble("border.original.size"),
@@ -232,5 +236,115 @@ public class ChunkRandomizerDataManager {
                 "ChunkRandomizer: Ursprüngliche WorldBorder wiederhergestellt."
         );
     }
+
+
+    public void savePortalAnchor(Location location) {
+        if (data == null || location == null
+                || location.getWorld() == null) {
+            return;
+        }
+
+        World world = location.getWorld();
+        String worldName = world.getName();
+
+        if (!worldName.equals(
+                GameWorldDefinition.CHUNK_RANDOMIZER_OVERWORLD.worldName()
+        ) && !worldName.equals(
+                GameWorldDefinition.CHUNK_RANDOMIZER_NETHER.worldName()
+        )) {
+            return;
+        }
+
+        int chunkX = location.getBlockX() >> 4;
+        int chunkZ = location.getBlockZ() >> 4;
+
+        String path = "portal-anchors." + worldName;
+
+        data.set(path + ".x", chunkX * 16.0 + 8.0);
+        data.set(path + ".y", location.getY());
+        data.set(path + ".z", chunkZ * 16.0 + 8.0);
+
+        save();
+    }
+
+    public Location getPortalAnchor(World world) {
+        if (data == null || world == null) return null;
+
+        String path = "portal-anchors." + world.getName();
+
+        if (!data.isConfigurationSection(path)) {
+            return null;
+        }
+
+        return new Location(
+                world,
+                data.getDouble(path + ".x"),
+                data.getDouble(path + ".y", 64.0),
+                data.getDouble(path + ".z")
+        );
+    }
+
+
+    public void savePortalBorderOriginals(
+            Map<World, BorderManager.BorderState> originals
+    ) {
+        if (data == null) return;
+
+        String root = "portal-border-originals";
+        data.set(root, null);
+
+        for (var entry : originals.entrySet()) {
+            String path = root + "." + entry.getKey().getName();
+            var state = entry.getValue();
+
+            data.set(path + ".x", state.centerX());
+            data.set(path + ".z", state.centerZ());
+            data.set(path + ".size", state.size());
+            data.set(path + ".warning-distance", state.warningDistance());
+            data.set(path + ".damage-buffer", state.damageBuffer());
+            data.set(path + ".damage-amount", state.damageAmount());
+        }
+
+        save();
+    }
+
+    public Map<World, BorderManager.BorderState>
+    loadPortalBorderOriginals() {
+
+        Map<World, BorderManager.BorderState> result =
+                new HashMap<>();
+
+        if (data == null) return result;
+
+        ConfigurationSection section =
+                data.getConfigurationSection("portal-border-originals");
+
+        if (section == null) return result;
+
+        for (String worldName : section.getKeys(false)) {
+            World world = Bukkit.getWorld(worldName);
+            if (world == null) continue;
+
+            String path = "portal-border-originals." + worldName;
+
+            double size = data.getDouble(path + ".size");
+
+            if (!Double.isFinite(size) || size <= 0) continue;
+
+            result.put(world,
+                    new BorderManager.BorderState(
+                            data.getDouble(path + ".x"),
+                            data.getDouble(path + ".z"),
+                            size,
+                            data.getInt(path + ".warning-distance"),
+                            data.getDouble(path + ".damage-buffer"),
+                            data.getDouble(path + ".damage-amount")
+                    )
+            );
+        }
+
+        return result;
+    }
+
 }
 

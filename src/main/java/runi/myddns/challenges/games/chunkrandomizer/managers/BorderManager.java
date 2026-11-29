@@ -6,7 +6,11 @@ import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.entity.Player;
 
-public class ChunkRandomizerBorderManager {
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+
+public class BorderManager {
 
     public record BorderState(
             double centerX,
@@ -23,6 +27,8 @@ public class ChunkRandomizerBorderManager {
     private int originalWarningDistance;
     private double originalDamageBuffer;
     private double originalDamageAmount;
+    private final Map<World, BorderState> portalBorderOriginals =
+            new HashMap<>();
 
     private boolean active = false;
 
@@ -59,36 +65,7 @@ public class ChunkRandomizerBorderManager {
         border.setWarningDistance(0);
 
         active = true;
-    }
-
-    public boolean moveBorder(Location location) {
-
-        if (!active || borderWorld == null || location == null) {
-            return false;
-        }
-
-        if (!borderWorld.equals(location.getWorld())) {
-            return false;
-        }
-
-        int chunkX = location.getBlockX() >> 4;
-        int chunkZ = location.getBlockZ() >> 4;
-
-        double centerX = chunkX * 16.0 + 8.0;
-        double centerZ = chunkZ * 16.0 + 8.0;
-
-        WorldBorder border = borderWorld.getWorldBorder();
-        Location currentCenter = border.getCenter();
-
-        if (currentCenter.getX() == centerX
-                && currentCenter.getZ() == centerZ) {
-            return false;
-        }
-
-        border.setCenter(centerX, centerZ);
-        border.setSize(16.0);
-
-        return true;
+        borderChangeListener.accept(location);
     }
 
     public boolean restoreBorder(
@@ -184,5 +161,102 @@ public class ChunkRandomizerBorderManager {
                 originalDamageAmount
         );
     }
+
+    private Consumer<Location> borderChangeListener = _ -> {};
+
+    public void setBorderChangeListener(Consumer<Location> listener) {
+        borderChangeListener = listener != null ? listener : _ -> {};
+    }
+
+    public void activatePortalBorder(Location anchor) {
+        if (anchor == null || anchor.getWorld() == null) {
+            return;
+        }
+
+        if (!active) {
+            return;
+        }
+
+        World world = anchor.getWorld();
+
+        if (active && world.equals(borderWorld)) {
+            return;
+        }
+
+        WorldBorder border = world.getWorldBorder();
+
+        portalBorderOriginals.computeIfAbsent(world, _ ->
+                new BorderState(
+                        border.getCenter().getX(),
+                        border.getCenter().getZ(),
+                        border.getSize(),
+                        border.getWarningDistance(),
+                        border.getDamageBuffer(),
+                        border.getDamageAmount()
+                )
+        );
+
+        int chunkX = anchor.getBlockX() >> 4;
+        int chunkZ = anchor.getBlockZ() >> 4;
+
+        border.setCenter(
+                chunkX * 16.0 + 8.0,
+                chunkZ * 16.0 + 8.0
+        );
+
+        border.setSize(16.0);
+        border.setWarningDistance(0);
+    }
+
+
+    public void removePortalBorders() {
+
+        for (Map.Entry<World, BorderState> entry
+                : portalBorderOriginals.entrySet()) {
+
+            World world = entry.getKey();
+            BorderState original = entry.getValue();
+
+            if (world == null || original == null) {
+                continue;
+            }
+
+            WorldBorder border = world.getWorldBorder();
+
+            border.setCenter(
+                    original.centerX(),
+                    original.centerZ()
+            );
+
+            border.setSize(original.size());
+            border.setWarningDistance(
+                    original.warningDistance()
+            );
+            border.setDamageBuffer(
+                    original.damageBuffer()
+            );
+            border.setDamageAmount(
+                    original.damageAmount()
+            );
+        }
+
+        portalBorderOriginals.clear();
+    }
+
+
+    public Map<World, BorderState> getPortalBorderOriginals() {
+        return Map.copyOf(portalBorderOriginals);
+    }
+
+    public void restorePortalBorderOriginals(
+            Map<World, BorderState> originals
+    ) {
+        portalBorderOriginals.clear();
+
+        if (originals != null) {
+            portalBorderOriginals.putAll(originals);
+        }
+    }
+
 }
 

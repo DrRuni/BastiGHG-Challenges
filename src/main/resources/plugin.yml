@@ -4,8 +4,8 @@ version: '1.1.2'
 game-versions:
   mobarmybattle: '1.7.4'
   levelborder: '1.2.3'
-  levelblock: '0.9.2 Beta'
-  chunkrandomizer: '0.8.1 Beta'
+  levelblock: '1.0.0 Beta'
+  chunkrandomizer: '0.8.2 Beta'
 
 
 main: runi.myddns.challenges.ChallengeMain

@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -174,16 +175,22 @@ public class LevelBorderCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
 
-                if (borderManager
-                        .getData()
-                        .getCenter() == null) {
 
-                    borderManager.setCenter(
-                            player.getLocation()
+                World world = player.getWorld();
+
+                if (!game.isLevelBorderWorld(world)) {
+                    player.sendMessage(
+                            "§cDu musst dich in einer LevelBorder-Welt befinden."
                     );
+                    return true;
+                }
+
+                if (data.getDimensionCenter(world) == null) {
+                    borderManager.setCenter(player.getLocation());
                 }
 
                 borderManager.setActive(true);
+
 
                 for (Player p :
                         Bukkit.getOnlinePlayers()) {

@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 
 import java.io.File;
@@ -43,53 +44,92 @@ public class BorderDataManager {
     }
 
     public Location getCenter() {
-        String worldName = dataCfg.getString("border.world", null);
-        if (worldName == null) return null;
+        World world = Bukkit.getWorld(
+                GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName()
+        );
 
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) return null;
-
-        if (!dataCfg.isConfigurationSection("border.center")) return null;
-
-        double x = dataCfg.getDouble("border.center.x", 0);
-        double y = dataCfg.getDouble("border.center.y", 64);
-        double z = dataCfg.getDouble("border.center.z", 0);
-
-        return new Location(world, x, y, z);
+        return getDimensionCenter(world);
     }
 
+
+
+    public Location getDimensionCenter(World world) {
+        if (world == null) return null;
+
+        String path = "border.centers." + world.getName();
+
+        if (!dataCfg.isConfigurationSection(path)) {
+            return null;
+        }
+
+        return new Location(
+                world,
+                dataCfg.getDouble(path + ".x"),
+                dataCfg.getDouble(path + ".y"),
+                dataCfg.getDouble(path + ".z")
+        );
+    }
+
+    public boolean initializeDimensionCenter(Location location) {
+        if (location == null || location.getWorld() == null) {
+            return false;
+        }
+
+        World world = location.getWorld();
+
+        // Bereits initialisiert: Mittelpunkt nicht verschieben.
+        if (getDimensionCenter(world) != null) {
+            return false;
+        }
+
+        Location centered = location.clone();
+        centered.setX(Math.floor(location.getX()) + 0.5);
+        centered.setZ(Math.floor(location.getZ()) + 0.5);
+
+        String path = "border.centers." + world.getName();
+
+        dataCfg.set(path + ".x", centered.getX());
+        dataCfg.set(path + ".y", centered.getY());
+        dataCfg.set(path + ".z", centered.getZ());
+
+        save();
+        return true;
+    }
+
+    public void clearDimensionCenters() {
+        dataCfg.set(
+                "border.centers."
+                        + GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName(),
+                null
+        );
+
+        dataCfg.set(
+                "border.centers."
+                        + GameWorldDefinition.LEVEL_BORDER_NETHER.worldName(),
+                null
+        );
+
+        dataCfg.set(
+                "border.centers."
+                        + GameWorldDefinition.LEVEL_BORDER_END.worldName(),
+                null
+        );
+
+        save();
+    }
+
+
     public void setCenter(Location center) {
-
-        if (center == null) {
-            dataCfg.set("border.center", null);
-            dataCfg.set("border.world", null);
-            save();
+        if (center == null || center.getWorld() == null) {
             return;
         }
 
-        if (center.getWorld() == null) {
-            return;
-        }
+        World world = center.getWorld();
+        String path = "border.centers." + world.getName();
 
-        dataCfg.set(
-                "border.world",
-                center.getWorld().getName()
-        );
-
-        dataCfg.set(
-                "border.center.x",
-                center.getX()
-        );
-
-        dataCfg.set(
-                "border.center.y",
-                center.getY()
-        );
-
-        dataCfg.set(
-                "border.center.z",
-                center.getZ()
-        );
+        dataCfg.set(path + ".x", center.getX());
+        dataCfg.set(path + ".y", center.getY());
+        dataCfg.set(path + ".z", center.getZ());
 
         save();
     }
@@ -253,13 +293,12 @@ public class BorderDataManager {
         }
 
         dataCfg.set("players", null);
-        dataCfg.set("border.world", null);
-        dataCfg.set("border.center", null);
         dataCfg.set("border.size", 3.0);
         dataCfg.set("border.active", false);
         dataCfg.set("border.max-total-level", 0);
         dataCfg.set("scoreboard.visible", false);
         dataCfg.set("timer.seconds", 0L);
+        dataCfg.set("border.centers", null);
 
         save();
     }
@@ -299,31 +338,10 @@ public class BorderDataManager {
         save();
     }
 
+
     private void save() {
         try {
-            String yaml = dataCfg.saveToString();
-
-            StringBuilder prefix = new StringBuilder("border:\n");
-
-            if (!dataCfg.contains("border.world")) {
-                prefix.append("  world: null\n");
-            }
-
-            if (!dataCfg.contains("border.center")) {
-                prefix.append("  center: null\n");
-            }
-
-            yaml = yaml.replaceFirst(
-                    "(?m)^border:\\r?\\n",
-                    java.util.regex.Matcher.quoteReplacement(prefix.toString())
-            );
-
-            java.nio.file.Files.writeString(
-                    dataFile.toPath(),
-                    yaml,
-                    java.nio.charset.StandardCharsets.UTF_8
-            );
-
+            dataCfg.save(dataFile);
         } catch (IOException exception) {
             game.getPlugin().getLogger().warning(
                     "Failed to save gamedata.yml"

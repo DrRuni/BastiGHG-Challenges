@@ -48,7 +48,6 @@ public class MobArmyBattleGame implements ChallengeGame {
     private ResumeManager eventResume;
     private WorldSettings worldSettings;
     private final GameWorldSettingsManager worldSettingsManager;
-    private PortalManager portalManager;
     private ArenaConfig arenaConfig;
     public OptionsGUI optionenGUI;
     public TimerGUI timerGUI;
@@ -244,8 +243,6 @@ public class MobArmyBattleGame implements ChallengeGame {
         bundleManager = new BundleManager(this);
         bundleManager.setTeamManager(teamManager);
         eventManager = new EventManager(this, mobSaveManager);
-        portalManager = new PortalManager(this);
-        portalManager.loadAllPortals();
         teamScoreboardManager = new TeamScoreboardManager(this);
         scoreboardSwitcher = new ScoreboardSwitcher(plugin, teamScoreboardManager, scoreboardManager);
         arenaCompassManager = new ArenaCompassManager(this);
@@ -276,7 +273,7 @@ public class MobArmyBattleGame implements ChallengeGame {
         registerListener(new PauseListener(this));
         registerListener(playerListener);
         registerListener(new PlayerRespawnListener(this));
-        registerListener(new PortalListener(this));
+        registerListener(new TeamPortalListener(this));
         registerListener(arenaBuildProtectionManager);
         registerListener(blockRandomizerManager);
         registerListener(mobSaveListener);
@@ -793,7 +790,6 @@ public class MobArmyBattleGame implements ChallengeGame {
     public ArenaConfig getArenaConfig() { return arenaConfig; }
     public MobSaveManager getMobSaveManager() { return mobSaveManager; }
     public WorldSettings getWorldSettings() { return worldSettings; }
-    public PortalManager getPortalManager() { return portalManager; }
     public TeamScoreboardManager getTeamScoreboardManager() { return teamScoreboardManager; }
     public ScoreboardSwitcher getScoreboardSwitcher() { return scoreboardSwitcher; }
     public ArenaSettingsGUI getArenaSettingsGUI() { return arenaSettingsGUI; }

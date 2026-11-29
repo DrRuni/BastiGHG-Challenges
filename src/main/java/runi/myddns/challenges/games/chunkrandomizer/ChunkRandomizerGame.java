@@ -26,11 +26,11 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
     private final ChallengeMain plugin;
     private final GameWorldSettingsManager worldSettingsManager;
-    private final ChunkRandomizerManager randomizerManager;
-    private final ChunkRandomizerDataManager dataManager;
+    private final ChallengeManager randomizerManager;
+    private final DataManager dataManager;
     private final GameTimerManager timerManager;
     private final TimerManager timerDisplayManager;
-    private final ChunkRandomizerMobManager mobManager;
+    private final MobManager mobManager;
     private PlayerListener playerListener;
     private final PortalManager portalManager;
     private PortalListener portalListener;
@@ -40,18 +40,22 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
     private BukkitTask loadTask;
 
-    private final ChunkRandomizerBorderManager borderManager;
-    private final ChunkRandomizerStartManager startManager;
+    private final BorderManager borderManager;
+    private final StartManager startManager;
 
     public ChunkRandomizerGame(ChallengeMain plugin) {
         this.plugin = plugin;
-        this.borderManager = new ChunkRandomizerBorderManager();
-        this.startManager = new ChunkRandomizerStartManager(plugin, borderManager);
-        this.dataManager = new ChunkRandomizerDataManager(plugin);
-        this.mobManager = new ChunkRandomizerMobManager(plugin, startManager, dataManager, this::onChallengeMobDefeated);
+        this.borderManager = new BorderManager();
+        this.startManager = new StartManager(plugin, borderManager);
+        this.dataManager = new DataManager(plugin);
+        this.borderManager.setBorderChangeListener(location -> {
+            dataManager.savePortalAnchor(location);
+            dataManager.saveBorder(location.getWorld());
+        });
+        this.mobManager = new MobManager(plugin, startManager, dataManager, this::onChallengeMobDefeated);
         this.timerManager = new GameTimerManager(plugin, getId());
         this.timerDisplayManager = new TimerManager(plugin, timerManager, startManager);
-        this.randomizerManager = new ChunkRandomizerManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
+        this.randomizerManager = new ChallengeManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
         this.portalManager = new PortalManager(this);
 
         this.worldSettingsManager =
@@ -198,10 +202,44 @@ public class ChunkRandomizerGame implements ChallengeGame {
                                                                     boolean restored =
                                                                             startManager.restore(dataManager);
 
+                                                                    borderManager.restorePortalBorderOriginals(
+                                                                            dataManager.loadPortalBorderOriginals()
+                                                                    );
+
                                                                     if (restored) {
 
                                                                         dataManager.restoreOriginalBorder(borderManager);
                                                                         dataManager.restoreInactiveBorder();
+
+
+                                                                        if (dataManager.getData().getBoolean("border.active", false)) {
+
+                                                                            World[] worlds = {
+                                                                                    Bukkit.getWorld(
+                                                                                            GameWorldDefinition.CHUNK_RANDOMIZER_OVERWORLD.worldName()
+                                                                                    ),
+                                                                                    Bukkit.getWorld(
+                                                                                            GameWorldDefinition.CHUNK_RANDOMIZER_NETHER.worldName()
+                                                                                    )
+                                                                            };
+
+                                                                            for (World world : worlds) {
+                                                                                if (world == null) continue;
+
+                                                                                Location anchor = dataManager.getPortalAnchor(world);
+
+                                                                                if (anchor != null) {
+                                                                                    borderManager.activatePortalBorder(anchor);
+                                                                                }
+                                                                            }
+
+                                                                        } else {
+                                                                            borderManager.removePortalBorders();
+                                                                        }
+
+                                                                        dataManager.savePortalBorderOriginals(
+                                                                                borderManager.getPortalBorderOriginals()
+                                                                        );
 
                                                                         if (dataManager.getData()
                                                                                 .getBoolean("border.active", false)) {
@@ -376,6 +414,8 @@ public class ChunkRandomizerGame implements ChallengeGame {
         timerDisplayManager.stop();
         dataManager.save();
         timerManager.pause();
+        borderManager.removePortalBorders();
+        dataManager.savePortalBorderOriginals(borderManager.getPortalBorderOriginals());
         startManager.stop();
         mobManager.shutdown();
 
@@ -442,7 +482,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         }
     }
 
-
+    @SuppressWarnings("UnusedReturnValue")
     public boolean startChallenge(Player initiator) {
 
         if (!loaded || initiator == null) return false;
@@ -539,6 +579,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         }
 
         mobManager.reset();
+        borderManager.removePortalBorders();
         startManager.stop();
         randomizerManager.reset();
         dataManager.reset();
@@ -581,8 +622,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
         if (!startManager.isStarted()) return;
 
+        borderManager.removePortalBorders();
         borderManager.removeBorder();
-
+        dataManager.savePortalBorderOriginals(borderManager.getPortalBorderOriginals());
         dataManager.getData().set("border.active", false);
         dataManager.save();
 
@@ -616,9 +658,10 @@ public class ChunkRandomizerGame implements ChallengeGame {
         }
     }
 
-    public ChunkRandomizerDataManager getDataManager() { return dataManager;}
+    public DataManager getDataManager() { return dataManager;}
     public GameTimerManager getTimerManager() { return timerManager;}
     public ChallengeMain getPlugin() { return plugin;}
+    public BorderManager getBorderManager() { return borderManager;}
 }
 
 

@@ -11,53 +11,71 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+
 import runi.myddns.challenges.ChallengeMain;
-import runi.myddns.challenges.core.world.GamePortalWorldResolver;
+import runi.myddns.challenges.core.world.GamePortalRouter;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 
 public final class GamePortalListener implements Listener {
 
     private final ChallengeMain plugin;
+    private final GamePortalRouter router = new GamePortalRouter();
 
     public GamePortalListener(ChallengeMain plugin) {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST,
+            ignoreCancelled = true)
     public void onPortal(PlayerPortalEvent event) {
 
-        if (event.isCancelled()) return;
-
         World source = event.getFrom().getWorld();
+        TeleportCause cause = event.getCause();
 
-        // Normale Serverwelten bleiben unverändert.
-        if (!GamePortalWorldResolver.isManagedWorld(source)) {
+        String worldName = source.getName();
+
+        if (worldName.equalsIgnoreCase("world_mobarmy_lobby")
+                || worldName.equalsIgnoreCase("world_mobarmy_arena")) {
+
+            event.setCancelled(true);
             return;
         }
 
-        TeleportCause cause = event.getCause();
+        if (!router.isPortalWorld(source)) return;
 
         if (cause != TeleportCause.NETHER_PORTAL
                 && cause != TeleportCause.END_PORTAL) {
             return;
         }
 
-        GameWorldDefinition destination =
-                GamePortalWorldResolver.resolve(source, cause);
+        if (cause == TeleportCause.NETHER_PORTAL
+                && !router.isGameWorld(source, "levelblock")
+                && !router.isGameWorld(source, "levelborder")
+                && !router.isGameWorld(source, "chunkrandomizer")
+                && !router.isGameWorld(source, "mobarmybattle")) {
+            return;
+        }
 
-        // Nicht erlaubte Portalverbindung.
+        GamePortalRouter.PortalDestination destination =
+                router.resolve(source, cause);
+
         if (destination == null) {
             event.setCancelled(true);
             return;
         }
 
-        World targetWorld = Bukkit.getWorld(destination.worldName());
+        GameWorldDefinition definition = destination.world();
+
+        World targetWorld = Bukkit.getWorld(
+                definition.worldName()
+        );
 
         if (targetWorld == null) {
             event.setCancelled(true);
+
             plugin.getLogger().warning(
                     "Portal destination not loaded: "
-                            + destination.worldName()
+                            + definition.worldName()
             );
             return;
         }
@@ -67,15 +85,8 @@ public final class GamePortalListener implements Listener {
             return;
         }
 
-        Location currentDestination = event.getTo();
-
-        if (currentDestination != null
-                && currentDestination.getWorld() == targetWorld) {
-            return;
-        }
-
         Location from = event.getFrom();
-        double scale = GamePortalWorldResolver.netherScale(source);
+        double scale = destination.coordinateScale();
 
         Location target = new Location(
                 targetWorld,
@@ -86,7 +97,9 @@ public final class GamePortalListener implements Listener {
                 from.getPitch()
         );
 
+        // Paper sucht bzw. erzeugt das Zielportal.
         event.setTo(target);
+        event.setCanCreatePortal(true);
     }
 
     private void handleEndPortal(
@@ -103,11 +116,11 @@ public final class GamePortalListener implements Listener {
 
         } else {
 
-            Location personalSpawn = player.getRespawnLocation();
+            Location spawn = player.getRespawnLocation();
 
-            if (personalSpawn != null
-                    && personalSpawn.getWorld() == targetWorld) {
-                target = personalSpawn.clone();
+            if (spawn != null
+                    && spawn.getWorld() == targetWorld) {
+                target = spawn.clone();
             } else {
                 target = targetWorld.getSpawnLocation();
             }
@@ -126,43 +139,42 @@ public final class GamePortalListener implements Listener {
 
         World source = event.getPlayer().getWorld();
 
-        GameWorldDefinition destination =
-                GamePortalWorldResolver.resolve(
-                        source,
-                        TeleportCause.END_PORTAL
-                );
+        GamePortalRouter.PortalDestination destination =
+                router.resolve(source, TeleportCause.END_PORTAL);
 
         if (destination == null) return;
 
-        World targetWorld = Bukkit.getWorld(destination.worldName());
+        GameWorldDefinition definition = destination.world();
+
+        World targetWorld = Bukkit.getWorld(
+                definition.worldName()
+        );
 
         if (targetWorld == null) {
             targetWorld = plugin.getGameWorldManager()
-                    .loadWorld(destination);
+                    .loadWorld(definition);
         }
 
         if (targetWorld == null) {
-            plugin.getLogger().severe(
+            plugin.getLogger().warning(
                     "End return world unavailable: "
-                            + destination.worldName()
+                            + definition.worldName()
             );
             return;
         }
 
-        Location personalSpawn =
+        Location spawn =
                 event.getPlayer().getRespawnLocation();
 
-        if (personalSpawn != null
-                && personalSpawn.getWorld() == targetWorld) {
+        if (spawn != null
+                && spawn.getWorld() == targetWorld) {
 
-            event.setRespawnLocation(personalSpawn);
+            event.setRespawnLocation(spawn);
 
         } else {
-
             event.setRespawnLocation(
                     targetWorld.getSpawnLocation()
             );
         }
     }
 }
-

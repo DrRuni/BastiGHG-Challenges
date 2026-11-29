@@ -12,66 +12,110 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockFromToEvent;
-import org.bukkit.event.player.PlayerBucketEmptyEvent;
-import org.bukkit.event.player.PlayerPortalEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.*;
 import org.bukkit.event.world.PortalCreateEvent;
+import runi.myddns.challenges.core.world.GamePortalRouter;
 import runi.myddns.challenges.core.world.GamePortalWorldResolver;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
 import runi.myddns.challenges.games.chunkrandomizer.managers.PortalManager;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public final class PortalListener implements Listener {
 
     private final ChunkRandomizerGame game;
     private final PortalManager portals;
+    private final GamePortalRouter router = new GamePortalRouter();
+    private final Map<UUID, World> firstPortalArrivals =
+            new HashMap<>();
 
     public PortalListener(ChunkRandomizerGame game, PortalManager portals) {
         this.game = game;
         this.portals = portals;
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onPortal(PlayerPortalEvent event) {
-        if (event.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) return;
-        World source = event.getFrom().getWorld();
-        if (!game.getPlugin().getGameWorldManager().isGameWorld(source, game.getId())) return;
 
-        GameWorldDefinition destination = GamePortalWorldResolver.resolve(
-                source, PlayerTeleportEvent.TeleportCause.NETHER_PORTAL);
-        event.setCancelled(true);
-        event.setCanCreatePortal(false);
+    @EventHandler(
+            priority = EventPriority.HIGHEST,
+            ignoreCancelled = true
+    )
+    public void onPortal(PlayerPortalEvent event) {
+
+        if (event.getCause()
+                != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) {
+            return;
+        }
+
+        World source = event.getFrom().getWorld();
+
+        if (!isChallengePortalWorld(source)) {
+            return;
+        }
+
+        GamePortalRouter.PortalDestination destination =
+                router.resolve(
+                        source,
+                        PlayerTeleportEvent.TeleportCause.NETHER_PORTAL
+                );
+
         if (destination == null) return;
 
-        World destinationWorld = Bukkit.getWorld(destination.worldName());
-        if (destinationWorld == null) return;
+        World targetWorld = Bukkit.getWorld(
+                destination.world().worldName()
+        );
 
-        Location sourcePortal = portals.findPortalCenter(event.getFrom());
-        if (sourcePortal == null) return;
-        portals.registerPortal(sourcePortal);
 
-        Location search = sourcePortal.clone();
-        search.setWorld(destinationWorld);
-        double scale = GamePortalWorldResolver.netherScale(source);
-        search.setX(sourcePortal.getX() * scale);
-        search.setZ(sourcePortal.getZ() * scale);
+        if (targetWorld == null) return;
 
-        Location target = portals.getNearestPortal(search);
-        if (target == null) {
-            target = source.getEnvironment() == World.Environment.NETHER
-                    ? portals.createOverworldPortal(destinationWorld, sourcePortal)
-                    : portals.createNetherPortal(destinationWorld, sourcePortal);
+        Location anchor = game.getDataManager()
+                .getPortalAnchor(targetWorld);
+
+        // Erste Ankunft: Vanilla übernimmt die Portalsuche.
+        if (anchor == null) {
+            return;
         }
-        if (target == null || target.getWorld() != destinationWorld) return;
+
+        // Ab jetzt ausschließlich im gespeicherten Ziel-Chunk.
+        event.setCancelled(true);
+        event.setCanCreatePortal(false);
+
+        Location target = portals.getPortalInChunk(anchor);
+
+        if (target == null) {
+            target = portals.createPortalInChunk(anchor);
+        }
+
+        if (target == null) {
+            event.getPlayer().sendMessage(
+                    "§cEs konnte kein Zielportal erstellt werden."
+            );
+            return;
+        }
+
+        game.getBorderManager().activatePortalBorder(anchor);
+        game.getDataManager().savePortalBorderOriginals(
+                game.getBorderManager().getPortalBorderOriginals()
+        );
 
         Player player = event.getPlayer();
         Location finalTarget = target.clone();
-        Bukkit.getScheduler().runTask(game.getPlugin(), () -> {
-            if (!player.isOnline()) return;
-            if (player.teleport(finalTarget, PlayerTeleportEvent.TeleportCause.PLUGIN)) {
-                player.setPortalCooldown(200);
-            }
-        });
+
+        Bukkit.getScheduler().runTask(
+                game.getPlugin(),
+                () -> {
+                    if (!player.isOnline()) return;
+
+                    if (player.teleport(
+                            finalTarget,
+                            PlayerTeleportEvent.TeleportCause.PLUGIN
+                    )) {
+                        player.setPortalCooldown(200);
+                    }
+                }
+        );
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -87,6 +131,79 @@ public final class PortalListener implements Listener {
             break;
         }
     }
+
+
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void onFirstPortal(PlayerPortalEvent event) {
+
+        if (event.getCause()
+                != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) {
+            return;
+        }
+
+        World source = event.getFrom().getWorld();
+        World target = event.getTo().getWorld();
+
+        if (!isChallengePortalWorld(source)
+                || !isChallengePortalWorld(target)
+                || source == target) {
+            return;
+        }
+
+        if (game.getDataManager().getPortalAnchor(target) != null) {
+            return;
+        }
+
+        UUID id = event.getPlayer().getUniqueId();
+
+        firstPortalArrivals.put(id, target);
+
+        // Nach 2 Sekunden nicht abgeschlossene Portalreisen entfernen.
+        Bukkit.getScheduler().runTaskLater(
+                game.getPlugin(),
+                () -> firstPortalArrivals.remove(id, target),
+                40L
+        );
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+
+        World expected = firstPortalArrivals.remove(id);
+
+        if (expected == null || expected != player.getWorld()) {
+            return;
+        }
+
+        if (game.getDataManager()
+                .getPortalAnchor(expected) != null) {
+            return;
+        }
+
+        Location arrival = player.getLocation();
+
+        game.getDataManager().savePortalAnchor(arrival);
+
+        Location portal = portals.findPortalCenter(arrival);
+
+        if (portal != null) {
+            portals.registerPortal(portal);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        firstPortalArrivals.remove(
+                event.getPlayer().getUniqueId()
+        );
+    }
+
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {

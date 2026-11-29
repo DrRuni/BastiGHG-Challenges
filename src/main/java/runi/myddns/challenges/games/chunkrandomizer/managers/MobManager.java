@@ -22,7 +22,7 @@ import runi.myddns.challenges.ChallengeMain;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class ChunkRandomizerMobManager implements Listener {
+public class MobManager implements Listener {
 
     private static final EntityType[] EASY_MOBS = {
             EntityType.SHEEP,
@@ -32,17 +32,17 @@ public class ChunkRandomizerMobManager implements Listener {
     };
 
     private final ChallengeMain plugin;
-    private final ChunkRandomizerStartManager startManager;
-    private final ChunkRandomizerDataManager dataManager;
+    private final StartManager startManager;
+    private final DataManager dataManager;
     private final Runnable onMobDefeated;
     private final NamespacedKey mobKey;
 
     private UUID activeMobId;
 
-    public ChunkRandomizerMobManager(
+    public MobManager(
             ChallengeMain plugin,
-            ChunkRandomizerStartManager startManager,
-            ChunkRandomizerDataManager dataManager,
+            StartManager startManager,
+            DataManager dataManager,
             Runnable onMobDefeated
     ) {
         this.plugin = plugin;

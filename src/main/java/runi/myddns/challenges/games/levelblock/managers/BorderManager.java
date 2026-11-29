@@ -51,14 +51,14 @@ public class BorderManager {
         );
 
         for (
-                int x = centerX - 1;
-                x <= centerX + 1;
+                int x = centerX - 2;
+                x <= centerX + 2;
                 x++
         ) {
 
             for (
-                    int z = centerZ - 1;
-                    z <= centerZ + 1;
+                    int z = centerZ - 2;
+                    z <= centerZ + 2;
                     z++
             ) {
 
@@ -87,6 +87,47 @@ public class BorderManager {
         displayManager.refreshAll();
         lineManager.refreshAll();
     }
+
+
+    public void initializePortalArrival(Location location) {
+
+        if (location == null || location.getWorld() == null) {
+            return;
+        }
+
+        World world = location.getWorld();
+
+        // Die erste Ankunft erstellt die Border.
+        if (!isInitialized(world)) {
+            initializePortalArea(location);
+            return;
+        }
+
+        // Schon freigeschalteter Bereich.
+        if (isInside(location)) {
+            return;
+        }
+
+        int centerX = location.getBlockX();
+        int centerZ = location.getBlockZ();
+
+        // Neue freigeschaltete Insel.
+        for (int x = centerX - 2; x <= centerX + 2; x++) {
+            for (int z = centerZ - 2; z <= centerZ + 2; z++) {
+
+                if (isUnlocked(world, x, z)) {
+                    continue;
+                }
+
+                dataManager.saveUnlockedBlock(world, x, z);
+                lineManager.rebuildColumn(world, x, z);
+            }
+        }
+
+        displayManager.refreshAll();
+        lineManager.refreshAll();
+    }
+
 
     public boolean isInside(
             Location location
@@ -443,17 +484,12 @@ public class BorderManager {
         ) != null;
     }
 
-
     public LevelBlockDataManager getDataManager() {
         return dataManager;
     }
-
-
     public BorderDisplayManager getDisplayManager() {
         return displayManager;
     }
-
-
     public BorderLineManager getLineManager() {
         return lineManager;
     }

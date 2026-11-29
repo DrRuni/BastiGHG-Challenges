@@ -3,6 +3,7 @@ package runi.myddns.challenges.games.levelborder.managers;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 
@@ -28,18 +29,37 @@ public class LevelBorderManager {
     }
 
     public void applyBorder() {
-        if (data.getCenter() == null) return;
         applyBorderToAllWorlds(data.getSize(), 0);
     }
 
+
+
     public void setCenter(Location loc) {
+        if (loc == null || loc.getWorld() == null) {
+            return;
+        }
+
+        if (!game.isLevelBorderWorld(loc.getWorld())) {
+            return;
+        }
+
+        loc = loc.clone();
         loc.setX(Math.floor(loc.getX()) + 0.5);
         loc.setZ(Math.floor(loc.getZ()) + 0.5);
 
         data.setCenter(loc);
 
-        if (loc.getWorld() != null) {
+        if (loc.getWorld().getEnvironment()
+                == World.Environment.NORMAL) {
             loc.getWorld().setSpawnLocation(loc);
+        }
+
+        if (data.isActive()) {
+            applyBorderToWorld(
+                    loc.getWorld(),
+                    data.getSize(),
+                    0
+            );
         }
     }
 
@@ -78,48 +98,75 @@ public class LevelBorderManager {
         );
 
         applyBorderToAllWorlds(1_000_000, 0);
-        data.setCenter(null);
+
+        data.clearDimensionCenters();
         data.setActive(false);
         data.resetAllPlayerLevels();
     }
 
-    private void applyBorderToWorld(World world, double size, long transitionSeconds) {
-        if (world == null || data.getCenter() == null) return;
 
-        Location center = data.getCenter();
+    private void applyBorderToWorld(
+            World world,
+            double size,
+            long transitionSeconds
+    ) {
+        if (world == null) return;
+
         WorldBorder border = world.getWorldBorder();
+        Location center = data.getDimensionCenter(world);
 
-        double centerX = Math.floor(center.getX()) + 0.5;
-        double centerZ = Math.floor(center.getZ()) + 0.5;
-
-        if (border.getCenter().getX() != centerX
-                || border.getCenter().getZ() != centerZ) {
-
-            border.setCenter(centerX, centerZ);
+        if (center == null) {
+            border.setSize(59_999_968);
+            return;
         }
 
+        double x = Math.floor(center.getX()) + 0.5;
+        double z = Math.floor(center.getZ()) + 0.5;
+
+        border.setCenter(x, z);
         border.changeSize(size, transitionSeconds * 20L);
     }
 
 
-    private void applyBorderToAllWorlds(double size, long transitionSeconds) {
-        Location center = data.getCenter();
-        if (center == null || center.getWorld() == null) return;
-
-        World overworld = center.getWorld();
-
-        applyBorderToWorld(overworld, size, transitionSeconds);
-
+    private void applyBorderToAllWorlds(
+            double size,
+            long transitionSeconds
+    ) {
         applyBorderToWorld(
-                Bukkit.getWorld(overworld.getName() + "_nether"),
+                Bukkit.getWorld(
+                        GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName()
+                ),
                 size,
                 transitionSeconds
         );
 
-        World end = Bukkit.getWorld(overworld.getName() + "_the_end");
+        applyBorderToWorld(
+                Bukkit.getWorld(
+                        GameWorldDefinition.LEVEL_BORDER_NETHER.worldName()
+                ),
+                size,
+                transitionSeconds
+        );
 
-        if (end != null) {
-            end.getWorldBorder().setSize(59_999_968);
+        applyBorderToWorld(
+                Bukkit.getWorld(
+                        GameWorldDefinition.LEVEL_BORDER_END.worldName()
+                ),
+                size,
+                transitionSeconds
+        );
+    }
+
+
+    public void initializeDimensionBorder(Location location) {
+        if (!data.isActive()) return;
+
+        if (data.initializeDimensionCenter(location)) {
+            applyBorderToWorld(
+                    location.getWorld(),
+                    data.getSize(),
+                    0
+            );
         }
     }
 
@@ -129,15 +176,7 @@ public class LevelBorderManager {
     }
 
     public Location getCenterForWorld(World world) {
-        Location center = data.getCenter();
-        if (center == null || world == null) return null;
-
-        return new Location(
-                world,
-                Math.floor(center.getX()) + 0.5,
-                center.getY(),
-                Math.floor(center.getZ()) + 0.5
-        );
+        return data.getDimensionCenter(world);
     }
 
     public boolean isInsideBorder(Location loc) {
