@@ -108,7 +108,6 @@ public class BorderDataManager {
         save();
     }
 
-
     public void setCenter(Location center) {
         if (center == null || center.getWorld() == null) {
             return;
