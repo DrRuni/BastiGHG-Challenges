@@ -204,7 +204,6 @@ public class WorldManager {
                             p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 0.8f);
                         }, 10L);
                     }
-                    game.getPortalManager().clearPortalWorldData();
                 },
                 finish -> Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
                     try {

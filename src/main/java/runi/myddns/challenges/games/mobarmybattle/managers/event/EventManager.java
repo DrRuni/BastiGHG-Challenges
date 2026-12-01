@@ -541,9 +541,7 @@ public class EventManager {
         resume.beginBatch();
 
         game.getArenaManager().resetArena();
-        if (!teleportToMobArmyLobby) {
-            game.getPortalManager().clearPortalWorldData();
-        }
+
         Bukkit.getBossBars().forEachRemaining(BossBar::removeAll);
 
         List<Player> players = new java.util.ArrayList<>(

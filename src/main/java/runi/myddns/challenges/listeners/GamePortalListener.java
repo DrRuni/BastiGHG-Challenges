@@ -11,7 +11,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
-
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.world.GamePortalRouter;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
@@ -34,7 +33,8 @@ public final class GamePortalListener implements Listener {
 
         String worldName = source.getName();
 
-        if (worldName.equalsIgnoreCase("world_mobarmy_lobby")
+        if (worldName.equalsIgnoreCase("world_challenges_lobby")
+                || worldName.equalsIgnoreCase("world_mobarmy_lobby")
                 || worldName.equalsIgnoreCase("world_mobarmy_arena")) {
 
             event.setCancelled(true);
@@ -112,7 +112,8 @@ public final class GamePortalListener implements Listener {
         if (targetWorld.getEnvironment()
                 == World.Environment.THE_END) {
 
-            target = targetWorld.getSpawnLocation();
+            target = event.getTo().clone();
+            target.setWorld(targetWorld);
 
         } else {
 
