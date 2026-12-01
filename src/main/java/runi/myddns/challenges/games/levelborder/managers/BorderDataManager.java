@@ -292,42 +292,6 @@ public class BorderDataManager {
         save();
     }
 
-    public void resetPlayerProgress() {
-
-        Map<String, Boolean> visiblePlayers = new LinkedHashMap<>();
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!game.isLevelBorderPlayer(player)) continue;
-
-            visiblePlayers.put(
-                    player.getName(),
-                    isScoreboardVisible(player)
-            );
-        }
-
-        dataCfg.set("players", null);
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!game.isLevelBorderPlayer(player)) continue;
-
-            String path = "players." + player.getName();
-
-            dataCfg.set(path + ".uuid",
-                    player.getUniqueId().toString());
-
-            dataCfg.set(path + ".level", 0);
-
-            dataCfg.set(path + ".scoreboard-visible",
-                    visiblePlayers.getOrDefault(player.getName(), false));
-        }
-
-        dataCfg.set("border.size", 3.0);
-        dataCfg.set("border.max-total-level", 0);
-
-        save();
-    }
-
-
     private void save() {
         try {
             dataCfg.save(dataFile);
