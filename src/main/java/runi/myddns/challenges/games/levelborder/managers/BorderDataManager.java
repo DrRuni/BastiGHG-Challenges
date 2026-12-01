@@ -41,6 +41,11 @@ public class BorderDataManager {
         );
 
         dataCfg = YamlConfiguration.loadConfiguration(dataFile);
+
+        LevelBorderDataMigration.migrate(
+                dataFile,
+                game.getPlugin().getLogger()
+        );
     }
 
     public Location getCenter() {
