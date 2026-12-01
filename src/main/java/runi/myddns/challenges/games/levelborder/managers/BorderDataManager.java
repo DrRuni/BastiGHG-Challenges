@@ -40,12 +40,12 @@ public class BorderDataManager {
                 "gamedata.yml"
         );
 
-        dataCfg = YamlConfiguration.loadConfiguration(dataFile);
-
         LevelBorderDataMigration.migrate(
                 dataFile,
                 game.getPlugin().getLogger()
         );
+
+        dataCfg = YamlConfiguration.loadConfiguration(dataFile);
     }
 
     public Location getCenter() {
@@ -102,24 +102,9 @@ public class BorderDataManager {
     }
 
     public void clearDimensionCenters() {
-        dataCfg.set(
-                "border.centers."
-                        + GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName(),
-                null
-        );
-
-        dataCfg.set(
-                "border.centers."
-                        + GameWorldDefinition.LEVEL_BORDER_NETHER.worldName(),
-                null
-        );
-
-        dataCfg.set(
-                "border.centers."
-                        + GameWorldDefinition.LEVEL_BORDER_END.worldName(),
-                null
-        );
-
+        dataCfg.set("border.centers", null);
+        dataCfg.set("border.center", null);
+        dataCfg.set("border.world", null);
         save();
     }
 
