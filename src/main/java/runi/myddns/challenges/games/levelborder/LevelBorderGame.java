@@ -8,6 +8,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.files.PluginFileManager;
 import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
@@ -59,6 +60,20 @@ public class LevelBorderGame implements ChallengeGame {
         );
 
         config = YamlConfiguration.loadConfiguration(configFile);
+    }
+
+    private void restoreDefaultGameData() {
+
+        boolean success = new PluginFileManager(plugin)
+                .resetFileToDefault("games/levelborder/gamedata.yml", false);
+
+        if (!success) {
+            throw new IllegalStateException(
+                    "LevelBorder gamedata.yml konnte nicht zurückgesetzt werden."
+            );
+        }
+
+        dataManager.reload();
     }
 
     @Override
@@ -419,6 +434,12 @@ public class LevelBorderGame implements ChallengeGame {
     }
 
     public void resetPlayerData() {
+
+        if (!new PluginFileManager(plugin).backupFile(
+                "games/levelborder/gamedata.yml")) {
+            throw new IllegalStateException("LevelBorder-Backup fehlgeschlagen.");
+        }
+
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!isLevelBorderPlayer(player)) continue;
             plugin.getPlayerGameDataManager().clearPlayerState(player);
@@ -432,12 +453,20 @@ public class LevelBorderGame implements ChallengeGame {
         scoreboardManager.reset();
         borderManager.resetBorder(null);
         timerManager.reset();
+        restoreDefaultGameData();
     }
 
     public void resetWorldData() {
+
+        if (!new PluginFileManager(plugin).backupFile(
+                "games/levelborder/gamedata.yml")) {
+            throw new IllegalStateException("LevelBorder-Backup fehlgeschlagen.");
+        }
+
         scoreboardManager.reset();
         borderManager.resetBorder(null);
         timerManager.reset();
+        restoreDefaultGameData();
     }
 
     public FileConfiguration getConfig() {return config;}

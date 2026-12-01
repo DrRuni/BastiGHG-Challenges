@@ -1,18 +1,18 @@
 package runi.myddns.challenges.games.levelborder.managers;
 
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+import runi.myddns.challenges.core.files.PluginFileManager;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.logging.Logger;
 
 public final class LevelBorderDataMigration {
 
     private LevelBorderDataMigration() {}
 
-    public static void migrate(File file, Logger logger) {
+    public static void migrate(File file, JavaPlugin plugin, Logger logger) {
         if (!file.isFile()) return;
 
         YamlConfiguration config = new YamlConfiguration();
@@ -57,11 +57,13 @@ public final class LevelBorderDataMigration {
             config.set("border.center", null);
             config.set("border.world", null);
 
-            Files.copy(
-                    file.toPath(),
-                    file.toPath().resolveSibling("gamedata.pre-migration.yml"),
-                    StandardCopyOption.REPLACE_EXISTING
-            );
+            boolean backupSuccess = new PluginFileManager(plugin)
+                    .backupFile("games/levelborder/gamedata.yml");
+
+            if (!backupSuccess) {
+                logger.warning("LevelBorder: Migration abgebrochen, Backup fehlgeschlagen.");
+                return;
+            }
 
             config.save(file);
             logger.info("LevelBorder: Alte Center-Daten erfolgreich migriert.");

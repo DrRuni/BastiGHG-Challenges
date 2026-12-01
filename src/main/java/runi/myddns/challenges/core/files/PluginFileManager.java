@@ -1,6 +1,7 @@
 package runi.myddns.challenges.core.files;
 
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -167,6 +168,61 @@ public final class PluginFileManager {
         log("");
     }
 
+    public boolean resetFileToDefault(String relativePath, boolean createBackup) {
+
+        boolean allowed = GAMES.stream().anyMatch(game ->
+                game.templates().stream().anyMatch(name ->
+                        (game.folder() + "/" + name).equals(relativePath)
+                )
+        );
+
+        if (!allowed) {
+            plugin.getLogger().warning(
+                    "Datei-Reset nicht erlaubt: " + relativePath
+            );
+            return false;
+        }
+
+        Path target = plugin.getDataFolder()
+                .toPath().resolve(relativePath);
+
+        try (InputStream input = plugin.getResource(relativePath)) {
+
+            if (input == null) {
+                plugin.getLogger().severe(
+                        "Originaldatei fehlt in der JAR: " + relativePath
+                );
+                return false;
+            }
+
+            byte[] original = input.readAllBytes();
+
+            if (!ensureDirectory(target.getParent())) {
+                return false;
+            }
+
+            if (createBackup && Files.exists(target) && !backup(target)) {
+                return false;
+            }
+
+            safeWrite(target, original);
+
+            plugin.getLogger().info(
+                    "Originaldatei wiederhergestellt: " + relativePath
+            );
+
+            return true;
+
+        } catch (IOException e) {
+            plugin.getLogger().log(
+                    Level.SEVERE,
+                    "Fehler beim Zurücksetzen: " + relativePath,
+                    e
+            );
+            return false;
+        }
+    }
+
     private int processTemplate(String resourcePath, String relativeTarget) {
         Path target = plugin.getDataFolder().toPath().resolve(relativeTarget);
         byte[] resourceBytes;
@@ -184,7 +240,6 @@ public final class PluginFileManager {
 
         String bundled = new String(resourceBytes, StandardCharsets.UTF_8);
         String bundledBody = stripControls(bundled);
-        String bundledHeader = extractControls(bundled);
         String bundledHash = sha256(resourceBytes);
         Path baseline = plugin.getDataFolder().toPath()
                 .resolve(BASELINE_DIR).resolve(relativeTarget);
@@ -205,16 +260,11 @@ public final class PluginFileManager {
                 String serverBody = stripControls(server);
                 Protection protection = readProtection(server);
 
-                // Erst das tatsaechlich zu speichernde Ergebnis bilden und vergleichen.
-                // Andernfalls wuerde das Verschieben des Steuerblocks bei jedem Start
-                // eine weitere Aktualisierung ausloesen.
                 if (protection.locked()) {
                     if (!sameYamlValues(serverBody, bundledBody)) {
                         blocked(relativeTarget, "Schreibschutz aktiv; Update ausstehend");
                     }
                 } else if (protection.header().isEmpty()) {
-                    // Einmalige Migration alter Dateien ohne Steuerblock.
-                    // Vorher zwingend ein Backup; danach entscheidet die neue YAML-Steuerung.
                     if (!server.equals(bundled)) {
                         if (!backup(target)) return 1;
                         safeWrite(target, resourceBytes);
@@ -238,8 +288,6 @@ public final class PluginFileManager {
                                 + result.protectedKeys() + " bestehende Werte behalten");
                     }
                 } else {
-                    // Bei deaktiviertem Werteschutz gilt die JAR als Vorlage.
-                    // Nur persoenliche Schutzeinstellungen der Serverdatei bleiben erhalten.
                     String desired = withControls(protection.header(), bundledBody);
                     if (!server.equals(desired)) {
                         if (!backup(target)) return 1;
@@ -271,8 +319,11 @@ public final class PluginFileManager {
 
         for (String path : latest.getKeys(true)) {
             if (latest.isConfigurationSection(path)) {
+                ConfigurationSection section = latest.getConfigurationSection(path);
+
                 if (!existing.contains(path, true)
-                        && latest.getConfigurationSection(path).getKeys(false).isEmpty()
+                        && section != null
+                        && section.getKeys(false).isEmpty()
                         && !hasScalarParent(existing, path)) {
                     existing.createSection(path);
                     added++;
@@ -287,7 +338,6 @@ public final class PluginFileManager {
                 continue;
             }
             if (!existing.contains(path, true)) {
-                // NULL_MARKER stellt sicher, dass auch 'test:' als Schluessel bleibt.
                 existing.set(path, latest.get(path));
                 added++;
             } else if (existing.isConfigurationSection(path)
@@ -304,9 +354,6 @@ public final class PluginFileManager {
         return new MergeResult(content, added, protectedCount);
     }
 
-    // Semantischer YAML-Vergleich fuer voll gesperrte Dateien.
-    // Zusatzschluessel in der Serverdatei gelten als Abweichung, geloeschte
-    // oder veraenderte Kommentare jedoch nicht.
     private boolean sameYamlValues(String serverContent, String jarContent)
             throws InvalidConfigurationException {
         YamlConfiguration server = parseYaml(markNullLeaves(serverContent));
@@ -363,14 +410,10 @@ public final class PluginFileManager {
         boolean locked = config.getBoolean("filemanagement.locked", false);
         boolean values = config.getBoolean("filemanagement.protect-values", false);
 
-        // Steuerblock aus der bestehenden Serverdatei erhalten.
         return new Protection(locked, values, extractControls(serverText));
     }
 
     private String stripControls(String text) {
-        // Entfernt die oberste YAML-Sektion "filemanagement:" und ggf. die alte
-        // flache Schreibweise "filemanagement.locked:" / "filemanagement.protect-values:".
-        // Alle anderen Werte und Kommentare bleiben unverändert.
         StringBuilder result = new StringBuilder();
         boolean inControlSection = false;
         for (String line : text.split("(?<=\n)", -1)) {
@@ -384,7 +427,7 @@ public final class PluginFileManager {
                     // Nur eingerückte Kommentare gehören sicher zur Steuersektion.
                     if (content.isBlank() || Character.isWhitespace(content.charAt(0))) continue;
                 }
-                if (!content.isEmpty() && Character.isWhitespace(content.charAt(0))) continue;
+                if (Character.isWhitespace(content.charAt(0))) continue;
                 inControlSection = false;
             }
             if (content.matches("^filemanagement\\.(locked|protect-values):.*$")) continue;
@@ -441,7 +484,9 @@ public final class PluginFileManager {
         return cleanHeader + "\n\n" + cleanBody.stripLeading();
     }
 
-    private void blocked(String relative, String why) { }
+    private void blocked(String relative, String why) {
+        changes.add(new Change(relative, ChangeType.BLOCKED, why));
+    }
 
     private boolean hasScalarParent(YamlConfiguration config, String path) {
         int dot = path.indexOf('.');
@@ -481,6 +526,10 @@ public final class PluginFileManager {
             error("Konnte Datendatei nicht erstellen: " + relativePath, e);
         }
         return 1;
+    }
+
+    public boolean backupFile(String relativePath) {
+        return backup(plugin.getDataFolder().toPath().resolve(relativePath));
     }
 
     private boolean backup(Path original) {

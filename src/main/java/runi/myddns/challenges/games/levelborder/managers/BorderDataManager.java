@@ -42,6 +42,7 @@ public class BorderDataManager {
 
         LevelBorderDataMigration.migrate(
                 dataFile,
+                game.getPlugin(),
                 game.getPlugin().getLogger()
         );
 
@@ -272,7 +273,6 @@ public class BorderDataManager {
     }
 
     public void resetAllPlayerLevels() {
-
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!game.isLevelBorderPlayer(player)) continue;
 
@@ -280,16 +280,18 @@ public class BorderDataManager {
             player.setExp(0.0f);
             player.setTotalExperience(0);
         }
+    }
 
-        dataCfg.set("players", null);
-        dataCfg.set("border.size", 3.0);
-        dataCfg.set("border.active", false);
-        dataCfg.set("border.max-total-level", 0);
-        dataCfg.set("scoreboard.visible", false);
-        dataCfg.set("timer.seconds", 0L);
-        dataCfg.set("border.centers", null);
-
-        save();
+    public void reload() {
+        try {
+            dataCfg.load(dataFile);
+        } catch (IOException |
+                 org.bukkit.configuration.InvalidConfigurationException e) {
+            throw new IllegalStateException(
+                    "LevelBorder gamedata.yml konnte nicht neu geladen werden.",
+                    e
+            );
+        }
     }
 
     private void save() {
