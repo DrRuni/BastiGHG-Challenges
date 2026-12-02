@@ -15,7 +15,7 @@ public final class ServerStatsDisplayManager {
 
     private final JavaPlugin plugin;
     private final Map<UUID, BossBar> bossBars = new HashMap<>();
-    private final Set<UUID> hiddenFor = new HashSet<>();
+    private final Set<UUID> enabledFor = new HashSet<>();
     private BukkitTask task;
 
     public ServerStatsDisplayManager(JavaPlugin plugin) {
@@ -50,7 +50,7 @@ public final class ServerStatsDisplayManager {
                   : NamedTextColor.RED;
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (hiddenFor.contains(player.getUniqueId())) continue;
+            if (!enabledFor.contains(player.getUniqueId())) continue;
 
             int ping = player.getPing();
 
@@ -105,7 +105,7 @@ public final class ServerStatsDisplayManager {
     public boolean toggle(Player player) {
         UUID id = player.getUniqueId();
 
-        if (hiddenFor.add(id)) {
+        if (enabledFor.remove(id)) {
             BossBar bar = bossBars.remove(id);
 
             if (bar != null) {
@@ -115,7 +115,7 @@ public final class ServerStatsDisplayManager {
             return false;
         }
 
-        hiddenFor.remove(id);
+        enabledFor.add(id);
         update();
         return true;
     }
