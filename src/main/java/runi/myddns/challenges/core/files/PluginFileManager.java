@@ -6,7 +6,6 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import runi.myddns.challenges.core.utils.ConsoleColor;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,22 +13,16 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
-import java.util.Properties;
 import java.util.logging.Level;
 
 public final class PluginFileManager {
 
     private static final String WORLD_SETTINGS_RESOURCE = "core/gamesettings.yml";
-    private static final String MANIFEST_NAME = ".filemanagement.properties";
-    private static final String BASELINE_DIR = ".filemanagement/templates";
     private record Protection(boolean locked, boolean protectValues, String header) {}
 
     private static final DateTimeFormatter BACKUP_DATE =
@@ -60,7 +53,6 @@ public final class PluginFileManager {
     );
 
     private final JavaPlugin plugin;
-    private final Properties manifest = new Properties();
     private final List<Change> changes = new ArrayList<>();
     private int created;
     private int updated;
@@ -75,11 +67,9 @@ public final class PluginFileManager {
     public void checkFilesOnStartup() {
         changes.clear();
         created = updated = merged = backups = errors = 0;
-        manifest.clear();
 
         Path dataFolder = plugin.getDataFolder().toPath();
         if (!ensureDirectory(dataFolder)) return;
-        loadManifest(dataFolder.resolve(MANIFEST_NAME));
 
         log("");
         log(ConsoleColor.PURPLE + "                   ◆ BastiGHG Challenges" + ConsoleColor.RESET);
@@ -121,8 +111,6 @@ public final class PluginFileManager {
             }
         }
         printGroup("Languages (DE / EN)", languageCount, firstChange);
-
-        saveManifest(dataFolder.resolve(MANIFEST_NAME));
 
         log("        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
@@ -240,9 +228,6 @@ public final class PluginFileManager {
 
         String bundled = new String(resourceBytes, StandardCharsets.UTF_8);
         String bundledBody = stripControls(bundled);
-        String bundledHash = sha256(resourceBytes);
-        Path baseline = plugin.getDataFolder().toPath()
-                .resolve(BASELINE_DIR).resolve(relativeTarget);
 
         try {
             if (Files.notExists(target)) {
@@ -299,9 +284,6 @@ public final class PluginFileManager {
 
             }
 
-            if (!ensureDirectory(baseline.getParent())) return 1;
-            safeWrite(baseline, resourceBytes);
-            manifest.setProperty(relativeTarget, bundledHash);
         } catch (IOException | InvalidConfigurationException | IllegalArgumentException e) {
             error("Datei konnte nicht aktualisiert werden: " + relativeTarget, e);
         }
@@ -572,34 +554,6 @@ public final class PluginFileManager {
         }
     }
 
-    private String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 wird nicht unterstützt", e);
-        }
-    }
-
-    private void loadManifest(Path file) {
-        if (Files.notExists(file)) return;
-        try (InputStream input = Files.newInputStream(file)) {
-            manifest.load(input);
-        } catch (IOException e) {
-            error("Datei-Manifest konnte nicht gelesen werden: " + file, e);
-        }
-    }
-
-    private void saveManifest(Path file) {
-        try {
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            manifest.store(out, "BastiGHG Challenges FileManagement 2.0 - JAR resource SHA-256 hashes");
-            safeWrite(file, out.toByteArray());
-        } catch (IOException e) {
-            error("Datei-Manifest konnte nicht gespeichert werden: " + file, e);
-        }
-    }
-
     private void printGroup(String group, int count, int firstChange) {
         log(ConsoleColor.DARK_GOLDEN_LIME + "        ✔ "
                 + String.format("%-23s", group) + ConsoleColor.RESET
@@ -640,8 +594,7 @@ public final class PluginFileManager {
                     color = ConsoleColor.SOFT_ORANGE;
                 }
                 case BLOCKED -> {
-                    message = "⚠ Update zurückgestellt: ";
-                    color = ConsoleColor.SOFT_BLUE;
+                    continue;
                 }
                 default -> {
                     message = "↳ ";

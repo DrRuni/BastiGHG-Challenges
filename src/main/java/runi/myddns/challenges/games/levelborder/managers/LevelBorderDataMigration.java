@@ -3,6 +3,7 @@ package runi.myddns.challenges.games.levelborder.managers;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import runi.myddns.challenges.core.files.PluginFileManager;
+import runi.myddns.challenges.core.utils.ConsoleColor;
 
 import java.io.File;
 import java.io.IOException;
@@ -65,8 +66,47 @@ public final class LevelBorderDataMigration {
                 return;
             }
 
-            config.save(file);
-            logger.info("LevelBorder: Alte Center-Daten erfolgreich migriert.");
+            String yaml = config.saveToString();
+
+            var matcher = java.util.regex.Pattern.compile(
+                    "(?m)^\\x20{2}centers:\\R(?:\\x20{4,}[^\\r\\n]*\\R)*"
+            ).matcher(yaml);
+
+            if (!matcher.find()) {
+                logger.warning("LevelBorder: Centers-Abschnitt fehlt.");
+                return;
+            }
+
+            String centers = matcher.group();
+
+            if (!centers.contains("    world_levelborder_the_end:")) {
+                centers += "    world_levelborder_the_end:\n";
+            }
+
+            yaml = yaml.substring(0, matcher.start())
+                    + yaml.substring(matcher.end());
+
+            var borderMatcher = java.util.regex.Pattern.compile(
+                    "(?m)^border:\\R"
+            ).matcher(yaml);
+
+            if (!borderMatcher.find()) {
+                logger.warning("LevelBorder: Border-Abschnitt fehlt.");
+                return;
+            }
+
+            yaml = yaml.substring(0, borderMatcher.end())
+                    + centers
+                    + yaml.substring(borderMatcher.end());
+
+            java.nio.file.Files.writeString(
+                    file.toPath(),
+                    yaml,
+                    java.nio.charset.StandardCharsets.UTF_8
+            );
+            logger.info(ConsoleColor.DARK_GOLDEN_LIME
+                    + "✔ LevelBorder: Alte Center-Daten erfolgreich migriert."
+                    + ConsoleColor.RESET);
 
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
             logger.severe("LevelBorder: Center-Migration fehlgeschlagen: "

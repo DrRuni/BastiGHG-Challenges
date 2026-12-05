@@ -46,7 +46,16 @@ public class BorderDataManager {
                 game.getPlugin().getLogger()
         );
 
-        dataCfg = YamlConfiguration.loadConfiguration(dataFile);
+        dataCfg = new YamlConfiguration();
+        dataCfg.options().parseComments(true);
+
+        try {
+            dataCfg.load(dataFile);
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+            throw new IllegalStateException(
+                    "LevelBorder gamedata.yml konnte nicht geladen werden.", e
+            );
+        }
     }
 
     public Location getCenter() {
@@ -295,12 +304,44 @@ public class BorderDataManager {
     }
 
     private void save() {
+        String marker = "__LEVELBORDER_EMPTY__";
+
+        String[] worlds = {
+                "world_levelborder",
+                "world_levelborder_nether",
+                "world_levelborder_the_end"
+        };
+
         try {
-            dataCfg.save(dataFile);
+            for (String world : worlds) {
+                String path = "border.centers." + world;
+
+                if (!dataCfg.isConfigurationSection(path)) {
+                    dataCfg.set(path, marker);
+                }
+            }
+
+            String yaml = dataCfg.saveToString()
+                    .replace(": " + marker, ":");
+
+            java.nio.file.Files.writeString(
+                    dataFile.toPath(),
+                    yaml,
+                    java.nio.charset.StandardCharsets.UTF_8
+            );
+
         } catch (IOException exception) {
             game.getPlugin().getLogger().warning(
-                    "Failed to save gamedata.yml"
+                    "Failed to save LevelBorder gamedata.yml"
             );
+        } finally {
+            for (String world : worlds) {
+                String path = "border.centers." + world;
+
+                if (marker.equals(dataCfg.getString(path))) {
+                    dataCfg.set(path, null);
+                }
+            }
         }
     }
 }

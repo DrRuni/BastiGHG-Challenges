@@ -8,9 +8,9 @@ filemanagement:
 
 border:
   centers:
-    world_levelborder: null
-    world_levelborder_nether: null
-    world_levelborder_the_end: null
+    world_levelborder:
+    world_levelborder_nether:
+    world_levelborder_the_end:
   size: 3.0
   active: false
   max-total-level: 0
