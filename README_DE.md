@@ -53,13 +53,13 @@
 <table align="center">
   <tr>
     <td align="center">
-      <a href="docs/game-readmes/README-MobArmyBattle.md">
+      <a href="docs/game-readmes/README-MobArmyBattle-de.md">
         <img src="docs/images/gamebuttons/mobarmybattle.svg"
              width="280" alt="MobArmyBattle">
       </a>
     </td>
     <td align="center">
-      <a href="docs/game-readmes/README-LevelBorder.md">
+      <a href="docs/game-readmes/README-LevelBorder-de.md">
         <img src="docs/images/gamebuttons/levelborder.svg"
              width="280" alt="LevelBorder">
       </a>
@@ -67,19 +67,27 @@
   </tr>
   <tr>
     <td align="center">
-      <a href="docs/game-readmes/README-LevelBlock.md">
+      <a href="docs/game-readmes/README-LevelBlock-de.md">
         <img src="docs/images/gamebuttons/levelblock.svg"
              width="280" alt="LevelBlock">
       </a>
     </td>
-    <td align="center">
-      <a href="docs/game-readmes/README-ChunkRandomizer.md">
+     <td align="center">
+      <a href="docs/game-readmes/README-ChunkRandomizer-de.md">
         <img src="docs/images/gamebuttons/chunkrandomizer.svg"
              width="280" alt="ChunkRandomizer">
       </a>
     </td>
   </tr>
 </table>
+
+<h3 align="center">🚧 Aktuell in Entwicklung</h3>
+
+<p align="center">
+  🎲 <strong>ChunkRandomizer</strong> – Beta → Stable<br>
+  Aktueller Entwicklungsschwerpunkt: Neue Funktionen, Schwierigkeitgrad,
+  Fehlerbehebungen und Optimierungen.
+</p>
 <h2 align="center"><img src="docs/images/buttons/headings/de/about-project.svg" width="550" alt="Über das Projekt"></h2><p align="center">
   <strong>BastiGHG Challenges – Fanprojekt</strong> vereint mehrere Minecraft-Challenge-Spielmodi in einem einzigen Paper-Plugin.
 </p><p align="center">
@@ -218,6 +226,10 @@
       <td>Sprachauswahl öffnen</td>
     </tr>
     <tr>
+      <td><code>/reset</code></td>
+      <td>Verfügbare Reset-Funktionen anzeigen</td>
+    </tr>
+    <tr>
       <td><code>/gamesettings</code></td>
       <td>Einstellungen des ausgewählten Games öffnen</td>
     </tr>
@@ -262,7 +274,7 @@
   Die Entwicklung wird mit Fehlerbehebungen, Kompatibilitätsupdates, Optimierungen und weiteren Spielmodi fortgesetzt.
 </p><p align="center">
   <strong>
-    <a href="CHANGELOG.md">📜 Changelog ansehen</a>
+    <a href="CHANGELOG_DE.md">📜 Changelog ansehen</a>
   </strong>
 </p><p align="center">
   <strong>

@@ -67,6 +67,13 @@
     </td>
   </tr>
 </table>
+<h3 align="center">🚧 Currently in Development</h3>
+
+<p align="center">
+  🎲 <strong>ChunkRandomizer</strong> – Beta → Stable<br>
+  Current development focus: New features, difficulty levels,
+  bug fixes, and optimizations.
+</p>
 <h2 align="center"><img src="docs/images/buttons/headings/about-project.svg" width="550" alt="About the Project"></h2><p align="center">
   <strong>BastiGHG Challenges – Fan Project</strong> brings multiple Minecraft challenge game modes together in a single Paper plugin.
 </p><p align="center">
@@ -203,6 +210,10 @@
     <tr>
       <td><code>/language</code></td>
       <td>Open the language selection</td>
+    </tr>
+    <tr>
+      <td><code>/reset</code></td>
+      <td>Display available reset functions</td>
     </tr>
     <tr>
       <td><code>/gamesettings</code></td>
