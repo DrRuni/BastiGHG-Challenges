@@ -102,6 +102,11 @@ public class WorldProtectionManager implements Listener {
         );
     }
 
+    private boolean isProtectedArena(World world) {
+        return world != null
+                && world.getName().equalsIgnoreCase(MOBARMY_ARENA);
+    }
+
     @EventHandler
     public void onWorldLoad(WorldLoadEvent event) {
         World world = event.getWorld();
@@ -156,7 +161,9 @@ public class WorldProtectionManager implements Listener {
     @EventHandler
     public void onExplosion(EntityExplodeEvent event) {
 
-        if (isProtectedLobby(event.getLocation().getWorld())) {
+        World world = event.getLocation().getWorld();
+
+        if (isProtectedLobby(world) || isProtectedArena(world)) {
             event.blockList().clear();
         }
     }
@@ -164,7 +171,9 @@ public class WorldProtectionManager implements Listener {
     @EventHandler
     public void onBlockBurn(BlockBurnEvent event) {
 
-        if (isProtectedLobby(event.getBlock().getWorld())) {
+        World world = event.getBlock().getWorld();
+
+        if (isProtectedLobby(world) || isProtectedArena(world)) {
             event.setCancelled(true);
         }
     }
@@ -172,7 +181,11 @@ public class WorldProtectionManager implements Listener {
     @EventHandler
     public void onFireSpread(BlockSpreadEvent event) {
 
-        if (isProtectedLobby(event.getBlock().getWorld())) {
+        World world = event.getBlock().getWorld();
+
+        if (isProtectedLobby(world)
+                || (isProtectedArena(world)
+                && event.getSource().getType() == org.bukkit.Material.FIRE)) {
             event.setCancelled(true);
         }
     }

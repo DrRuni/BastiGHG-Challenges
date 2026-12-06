@@ -6,15 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.block.BlockSpreadEvent;
-import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.EntityPortalEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerPortalEvent;
-import org.bukkit.event.world.PortalCreateEvent;
-import org.bukkit.event.entity.EntityExplodeEvent;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
 import java.util.*;
@@ -104,11 +96,6 @@ public class ArenaBuildProtectionManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBlockBreak(BlockBreakEvent e) {
-        if (game.getEventResume().isEventStarted()
-                && game.getEventResume().isEventPaused()) {
-            e.setCancelled(true);
-            return;
-        }
 
         Player p = e.getPlayer();
         Location loc = e.getBlock().getLocation();
@@ -129,6 +116,12 @@ public class ArenaBuildProtectionManager implements Listener {
         }
 
         if (!worldName.equalsIgnoreCase(arena.world())) {
+            return;
+        }
+
+        if (game.getEventResume().isEventStarted()
+                && game.getEventResume().isEventPaused()) {
+            e.setCancelled(true);
             return;
         }
 
@@ -170,11 +163,6 @@ public class ArenaBuildProtectionManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBlockPlace(BlockPlaceEvent e) {
-        if (game.getEventResume().isEventStarted()
-                && game.getEventResume().isEventPaused()) {
-            e.setCancelled(true);
-            return;
-        }
 
         Player p = e.getPlayer();
         Location loc = e.getBlock().getLocation();
@@ -194,6 +182,12 @@ public class ArenaBuildProtectionManager implements Listener {
         }
 
         if (!worldName.equalsIgnoreCase(arena.world())) {
+            return;
+        }
+
+        if (game.getEventResume().isEventStarted()
+                && game.getEventResume().isEventPaused()) {
+            e.setCancelled(true);
             return;
         }
 
@@ -218,96 +212,6 @@ public class ArenaBuildProtectionManager implements Listener {
                 team.toLowerCase(Locale.ROOT),
                 _ -> new HashSet<>()
         ).add(toPos(loc));
-    }
-
-    @EventHandler
-    public void onExplosion(EntityExplodeEvent e) {
-        World w = e.getLocation().getWorld();
-
-        if (isProtectedMobArmyWorld(w)) {
-            e.blockList().clear();
-        }
-    }
-
-    @EventHandler
-    public void onBlockBurn(BlockBurnEvent e) {
-        World w = e.getBlock().getWorld();
-
-        if (isProtectedMobArmyWorld(w)) {
-            e.setCancelled(true);
-        }
-    }
-
-    @EventHandler
-    public void onFireSpread(BlockSpreadEvent e) {
-        World w = e.getBlock().getWorld();
-
-        if (isProtectedMobArmyWorld(w) && e.getSource().getType() == Material.FIRE) {
-            e.setCancelled(true);
-        }
-    }
-
-    private boolean isArenaWorld(World world) {
-        return world != null
-                && world.getName().equalsIgnoreCase("world_mobarmy_arena");
-    }
-
-    @SuppressWarnings("unused")
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPortalCreate(PortalCreateEvent event) {
-        if (isArenaWorld(event.getWorld())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @SuppressWarnings("unused")
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onEndPortalActivate(PlayerInteractEvent event) {
-        if (!isArenaWorld(event.getPlayer().getWorld())) {
-            return;
-        }
-
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
-            return;
-        }
-
-        if (event.getClickedBlock() == null
-                || event.getClickedBlock().getType() != Material.END_PORTAL_FRAME) {
-            return;
-        }
-
-        if (event.getItem() != null
-                && event.getItem().getType() == Material.ENDER_EYE) {
-            event.setCancelled(true);
-        }
-    }
-
-    @SuppressWarnings("unused")
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPlayerPortal(PlayerPortalEvent event) {
-        if (isArenaWorld(event.getFrom().getWorld())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @SuppressWarnings("unused")
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onEntityPortal(EntityPortalEvent event) {
-        if (isArenaWorld(event.getEntity().getWorld())) {
-            event.setCancelled(true);
-        }
-    }
-
-    private boolean isProtectedMobArmyWorld(World world) {
-        if (world == null) return false;
-
-        ArenaConfig.ArenaData arena =
-                game.getArenaConfig().getActiveArena();
-
-        return arena != null
-                && world.getName().equalsIgnoreCase(
-                arena.world()
-        );
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")

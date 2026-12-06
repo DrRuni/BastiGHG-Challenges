@@ -77,11 +77,8 @@ public final class ChallengeMain extends JavaPlugin {
         setupLanguage();
         setupLobby();
         WorldProtectionManager worldProtectionManager = new WorldProtectionManager();
-
-        getServer().getPluginManager().registerEvents(
-                new LobbyRespawnListener(this, lobbyWorldManager),
-                this
-        );
+        getServer().getPluginManager().registerEvents(worldProtectionManager, this);
+        getServer().getPluginManager().registerEvents(new LobbyRespawnListener(this, lobbyWorldManager), this);
 
         worldProtectionManager.applyLoadedWorlds();
         setupGames();
