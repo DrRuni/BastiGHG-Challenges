@@ -9,6 +9,36 @@
 
 ---
 
+## [1.1.2] - Update Release
+
+### Included Games
+- ⚔️ **MobArmyBattle v1.7.4**
+- 🌍 **LevelBorder v1.2.3**
+- 🧩 **LevelBlock v1.0.0 Stable**
+- 🎲 **ChunkRandomizer v0.8.2 Beta**
+
+### Changed
+- **Core:** Centralized Night Vision management across all challenges
+- **Core:** Reworked portal handling and world transitions between the Overworld, Nether, and End
+- **Core:** Centralized portal management and moved the related classes into the Core
+- **All Challenges:** Nether portals now use vanilla portal searching and creation; custom storage of portal connections is no longer required
+- **LevelBlock:** Updated to **v1.0.0 Stable**, marking the first stable release of the challenge
+
+### Fixed
+- **All Challenges:** Fixed various issues with portal connections and world transitions
+- **MobArmyBattle:** Fixed build protection in the MobArmyBattle lobby
+- **LevelBlock:** Fixed incorrect portal connections and unwanted portal generation when returning from the Nether
+- **LevelBlock:** Disabled WorldBorder visualization when the challenge is not running
+- **LevelBlock:** Fixed bed respawning near the WorldBorder
+- **LevelBlock:** Players now retain their individual view direction when teleported to the starting position
+- **Core:** Fixed Night Vision inconsistencies during world changes, respawns, challenge switches, and resets
+
+### Notes
+- Improved reliability of portal management and world transitions
+- Optimized world and game settings
+
+---
+
 ## [1.1.1] - Update Release
 
 ### Included Games
