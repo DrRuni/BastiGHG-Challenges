@@ -1,5 +1,22 @@
 # LevelBlock Changelog
 
+## [1.0.0] - Stable Release
+
+### Changed
+- Switched the portal system to vanilla portal searching and creation
+- Adapted portal handling and world transitions to the centralized Core management
+- WorldBorder visualization is now only active while the challenge is running
+
+### Fixed
+- Fixed incorrect portal connections and unwanted portal generation
+- Fixed bed respawning near the WorldBorder
+- Players now retain their individual view direction when teleported to the starting position
+
+### Notes
+- First stable release of LevelBlock!
+
+---
+
 ## [0.9.2] - Beta Update
 
 ### Changed

@@ -41,7 +41,7 @@ Jedes Team stellt Angriffswellen für das gegnerische Team zusammen. Anschließe
 - Drei konfigurierbare Angriffswellen pro Team
 - Automatisches Arena-Kampfsystem
 - Mehrere Arenen mit Auswahl über ein GUI
-- Enthält die Arena **Ancient City**
+- Enthält die Arena **Ancient City** & **Japanisches Dorf**
 - Gemeinsame Teamrucksäcke
 - Auswahl der Teamausrüstung
 - Optionaler Block-Randomizer

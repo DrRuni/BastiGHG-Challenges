@@ -39,7 +39,7 @@ Each team creates attack waves for the opposing team before both teams enter the
 - Three configurable attack waves per team
 - Automatic arena battle system
 - Multiple arenas with GUI-based arena selection
-- Includes the **Ancient City** arena
+- Includes the **Ancient City** and **Japanese Village** arenas
 - Shared team backpacks
 - Team equipment selection
 - Optional block randomizer

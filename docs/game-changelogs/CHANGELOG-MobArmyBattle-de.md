@@ -1,5 +1,19 @@
 # MobArmyBattle Changelog
 
+## [1.7.4] - Update-Release
+
+### Geändert
+- Netherportal-System auf Vanilla-Portalsuche und -erstellung umgestellt
+- Eigene Portalregistrierung und Speicherung von Portalverbindungen entfernt
+- Zuordnung der roten und blauen Teamwelten weiterhin beibehalten
+- Portal- und Weltwechsel an die zentrale Core-Verwaltung angepasst
+
+### Behoben
+- Bauschutz in der MobArmyBattle-Lobby korrigiert
+- Verschiedene Fehler bei Portalverbindungen und Weltwechseln behoben
+
+---
+
 ## [1.7.3] - Update-Release
 
 ### Geändert

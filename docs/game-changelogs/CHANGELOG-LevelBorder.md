@@ -1,5 +1,17 @@
 # LevelBorder Changelog
 
+## [1.2.3] - Update Release
+
+### Changed
+- Switched the Nether portal system to vanilla portal searching and creation
+- Custom storage of portal connections is no longer required
+- Adapted portal handling and world transitions to the centralized Core management
+
+### Fixed
+- Fixed various issues with portal connections and world transitions
+
+---
+
 ## [1.2.2] - Update Release
 
 ### Changed

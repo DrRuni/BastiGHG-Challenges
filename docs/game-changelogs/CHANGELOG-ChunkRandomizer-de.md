@@ -1,5 +1,19 @@
 # ChunkRandomizer Changelog
 
+## [0.8.2] - Beta Update
+
+### Geändert
+- Portal-System auf Vanilla-Portalsuche und -erstellung umgestellt
+- Portal- und Weltwechsel an die zentrale Core-Verwaltung angepasst
+
+### Behoben
+- Verschiedene Fehler bei Portalverbindungen und Weltwechseln behoben
+
+### Hinweise
+- ChunkRandomizer befindet sich weiterhin in der Beta-Phase
+
+---
+
 ## [0.8.1] - Beta Update
 
 ### Hinzugefügt

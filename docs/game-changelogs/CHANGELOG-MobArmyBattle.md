@@ -1,5 +1,19 @@
 # MobArmyBattle Changelog
 
+## [1.7.4] - Update Release
+
+### Changed
+- Switched the Nether portal system to vanilla portal searching and creation
+- Removed custom portal registration and storage of portal connections
+- Preserved the assignment of red and blue team worlds
+- Adapted portal handling and world transitions to the centralized Core management
+
+### Fixed
+- Fixed build protection in the MobArmyBattle lobby
+- Fixed various issues with portal connections and world transitions
+
+---
+
 ## [1.7.3] - Update Release
 
 ### Changed

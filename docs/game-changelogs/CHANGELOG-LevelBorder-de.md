@@ -1,5 +1,17 @@
 # LevelBorder Changelog
 
+## [1.2.3] - Update-Release
+
+### Geändert
+- Netherportal-System auf Vanilla-Portalsuche und -erstellung umgestellt
+- Eigene Speicherung von Portalverbindungen nicht mehr erforderlich
+- Portal- und Weltwechsel an die zentrale Core-Verwaltung angepasst
+
+### Behoben
+- Verschiedene Fehler bei Portalverbindungen und Weltwechseln behoben
+
+---
+
 ## [1.2.2] - Update-Release
 
 ### Geändert
