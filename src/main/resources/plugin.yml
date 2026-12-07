@@ -1,10 +1,10 @@
 name: BastiGHG-Challenges
-version: '1.1.2'
+version: '1.2.0'
 
 game-versions:
   mobarmybattle: '1.7.4'
   levelborder: '1.2.3'
-  levelblock: '1.0.0 Beta'
+  levelblock: '1.0.0 Stable'
   chunkrandomizer: '0.8.2 Beta'
 
 
