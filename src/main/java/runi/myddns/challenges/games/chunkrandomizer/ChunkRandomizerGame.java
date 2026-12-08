@@ -12,6 +12,8 @@ import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.games.chunkrandomizer.commands.ChunkRandomizerCommand;
+import runi.myddns.challenges.games.chunkrandomizer.gui.DifficultySettingsGUI;
+import runi.myddns.challenges.games.chunkrandomizer.gui.GameSettingsGUI;
 import runi.myddns.challenges.games.chunkrandomizer.listeners.PlayerListener;
 import runi.myddns.challenges.games.chunkrandomizer.listeners.PortalListener;
 import runi.myddns.challenges.games.chunkrandomizer.managers.*;
@@ -34,6 +36,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
     private PlayerListener playerListener;
     private final PortalManager portalManager;
     private PortalListener portalListener;
+    private final DifficultySettingsGUI difficultySettingsGUI;
+    private final GameSettingsGUI gameSettingsGUI;
+    private final GameSettingsManager gameSettingsManager;
 
     private boolean loaded = false;
     private boolean loading = false;
@@ -48,6 +53,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.borderManager = new BorderManager();
         this.startManager = new StartManager(plugin, borderManager);
         this.dataManager = new DataManager(plugin);
+        this.gameSettingsManager = new GameSettingsManager(plugin);
         this.borderManager.setBorderChangeListener(location -> {
             dataManager.savePortalAnchor(location);
             dataManager.saveBorder(location.getWorld());
@@ -57,6 +63,8 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.timerDisplayManager = new TimerManager(plugin, timerManager, startManager);
         this.randomizerManager = new ChallengeManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
         this.portalManager = new PortalManager(this);
+        this.difficultySettingsGUI = new DifficultySettingsGUI(this);
+        this.gameSettingsGUI = new GameSettingsGUI(this);
 
         this.worldSettingsManager =
                 new GameWorldSettingsManager(plugin, getId(), List.of(
@@ -110,9 +118,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
     }
 
     @Override
-    public void openSettings(Player player) {
-        plugin.getWorldSettingsGUI().open(player);
-    }
+    public void openSettings(Player player) {gameSettingsGUI.open(player);}
 
     @Override
     public void load() {
@@ -162,10 +168,11 @@ public class ChunkRandomizerGame implements ChallengeGame {
                 },
 
                 () -> runStep(
-                        "ChunkRandomizer: Welteinstellungen laden",
+                        "ChunkRandomizer: Spieleinstellungen laden",
                         () -> {
                             worldSettingsManager.load();
                             worldSettingsManager.applyAll();
+                            gameSettingsManager.load();
                         },
 
                         () -> runStep(
@@ -264,6 +271,12 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
                                                                             Bukkit.getPluginManager()
                                                                                     .registerEvents(mobManager, plugin);
+
+                                                                            Bukkit.getPluginManager()
+                                                                                    .registerEvents(gameSettingsGUI, plugin);
+
+                                                                            Bukkit.getPluginManager()
+                                                                                    .registerEvents(difficultySettingsGUI, plugin);
 
                                                                             playerListener = new PlayerListener(this);
 
@@ -432,6 +445,8 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
         HandlerList.unregisterAll(mobManager);
         HandlerList.unregisterAll(randomizerManager);
+        HandlerList.unregisterAll(gameSettingsGUI);
+        HandlerList.unregisterAll(difficultySettingsGUI);
 
         randomizerManager.reset();
     }
@@ -662,6 +677,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
     public GameTimerManager getTimerManager() { return timerManager;}
     public ChallengeMain getPlugin() { return plugin;}
     public BorderManager getBorderManager() { return borderManager;}
+    public DifficultySettingsGUI getDifficultySettingsGUI() { return difficultySettingsGUI;}
+    public GameSettingsGUI getGameSettingsGUI() { return gameSettingsGUI;}
+    public GameSettingsManager getGameSettingsManager() { return gameSettingsManager;}
 }
 
 

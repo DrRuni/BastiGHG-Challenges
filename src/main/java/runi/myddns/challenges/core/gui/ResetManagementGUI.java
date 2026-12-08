@@ -12,10 +12,11 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.game.ChallengeGame;
+import runi.myddns.challenges.core.utils.GUIUtils;
+import runi.myddns.challenges.core.utils.Sounds;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
@@ -241,13 +242,9 @@ public class ResetManagementGUI implements Listener {
 
         inventory.setItem(
                 22,
-                createItem(
-                        Material.ARROW,
+                GUIUtils.createBackButton(
                         plugin.getLanguageManager()
-                                .get("reset-management.back.name"),
-                        NamedTextColor.YELLOW,
-                        plugin.getLanguageManager()
-                                .get("reset-management.back.description")
+                                .get("reset-management.back.name")
                 )
         );
 
@@ -290,16 +287,41 @@ public class ResetManagementGUI implements Listener {
         if (game == null
                 || !game.isLoaded()) {
 
-            player.closeInventory();
+            Inventory inventory = event.getView().getTopInventory();
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (player.isOnline()
+                        && player.getOpenInventory().getTopInventory() == inventory) {
+                    player.closeInventory();
+                }
+            });
+            return;
+        }
+
+        // Zurück zum jeweiligen GameSettingsGUI
+        if (slot == 22) {
+            Sounds.playBack(player);
+            Inventory inventory = event.getView().getTopInventory();
+
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()
+                        || player.getOpenInventory().getTopInventory() != inventory) {
+                    return;
+                }
+
+                if (game.isLoaded()
+                        && plugin.getGameManager().getSelectedGame() == game) {
+                    game.openSettings(player);
+                } else {
+                    player.closeInventory();
+                }
+            });
             return;
         }
 
         if (game instanceof MobArmyBattleGame mab) {
-            if (slot == 22) {
-                mab.getEventSettingsGUI().open(player);
-                return;
-            }
             if (slot != 10 && slot != 12 && slot != 14 && slot != 16) return;
+
+            Sounds.playClick(player);
 
             switch (slot) {
                 case 10 -> plugin.getVoteManager().startVote(
@@ -336,6 +358,8 @@ public class ResetManagementGUI implements Listener {
 
             case 11 -> {
 
+                Sounds.playClick(player);
+
                 if (game instanceof LevelBorderGame) {
                     Bukkit.dispatchCommand(player, "levelborder reset gamedata");
 
@@ -349,6 +373,8 @@ public class ResetManagementGUI implements Listener {
 
             case 15 -> {
 
+                Sounds.playClick(player);
+
                 if (game.getId().equalsIgnoreCase("levelborder")) {
                     Bukkit.dispatchCommand(player, "levelborder reset world");
 
@@ -359,8 +385,6 @@ public class ResetManagementGUI implements Listener {
                     Bukkit.dispatchCommand(player, "chunkrandomizer reset world");
                 }
             }
-
-            case 22 -> plugin.getWorldSettingsGUI().open(player);
 
             default -> { }
         }
@@ -391,36 +415,17 @@ public class ResetManagementGUI implements Listener {
             String... lore
     ) {
 
-        ItemStack item =
-                new ItemStack(material);
-
-        ItemMeta meta =
-                item.getItemMeta();
-
-        if (meta == null) {
-            return item;
-        }
-
-        meta.addItemFlags(
-                org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES
-        );
-
-        meta.displayName(
-                Component.text(
-                        name,
-                        color
-                )
-        );
-
         List<Component> wrappedLore = new ArrayList<>();
         for (String line : lore) {
             addWrappedLore(wrappedLore, line);
         }
-        meta.lore(wrappedLore);
 
-        item.setItemMeta(meta);
-
-        return item;
+        return GUIUtils.createItem(
+                material,
+                name,
+                color,
+                wrappedLore.toArray(Component[]::new)
+        );
     }
 
     private void addWrappedLore(List<Component> output, String text) {

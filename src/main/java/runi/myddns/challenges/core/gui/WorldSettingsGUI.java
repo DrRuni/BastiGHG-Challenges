@@ -3,6 +3,7 @@ package runi.myddns.challenges.core.gui;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -178,29 +179,6 @@ public class WorldSettingsGUI implements Listener {
                         settings.isDaylightCycleEnabled()
                 )
         );
-
-        if (game.getId().equalsIgnoreCase("levelborder")
-                || game.getId().equalsIgnoreCase("levelblock")
-                || game.getId().equalsIgnoreCase("chunkrandomizer")) {
-
-            inv.setItem(
-                    4,
-                    createItem(
-                            Material.REDSTONE_BLOCK,
-                            Component.text(
-                                    plugin.getLanguageManager()
-                                            .get("world-settings.reset.name"),
-                                    NamedTextColor.RED
-                            ),
-                            Component.empty(),
-                            Component.text(
-                                    plugin.getLanguageManager()
-                                            .get("world-settings.reset.description"),
-                                    NamedTextColor.GRAY
-                            )
-                    )
-            );
-        }
 
         if (game instanceof MobArmyBattleGame mobArmyGame) {
 
@@ -448,18 +426,22 @@ public class WorldSettingsGUI implements Listener {
 
     private ItemStack createBackButton() {
 
-        return createItem(
-                Material.ARROW,
+        ItemStack item = new ItemStack(Material.ARROW);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(
                 Component.text(
-                        plugin.getLanguageManager()
-                                .get("world-settings.back.name")
-                ),
-                Component.empty(),
-                Component.text(
-                        plugin.getLanguageManager()
-                                .get("world-settings.back.description")
-                )
+                                plugin.getLanguageManager()
+                                        .get("world-settings.back.name")
+                        )
+                        .color(NamedTextColor.DARK_AQUA)
+                        .decoration(TextDecoration.ITALIC, true)
+                        .decoration(TextDecoration.BOLD, false)
         );
+
+        item.setItemMeta(meta);
+
+        return item;
     }
 
     @EventHandler
@@ -502,19 +484,6 @@ public class WorldSettingsGUI implements Listener {
         boolean reopen = true;
 
         switch (slot) {
-
-            case 4 -> {
-
-                if (!game.getId().equalsIgnoreCase("levelborder")
-                        && !game.getId().equalsIgnoreCase("levelblock")
-                        && !game.getId().equalsIgnoreCase("chunkrandomizer")) {
-                    return;
-                }
-
-                resetManagementGUI.open(player);
-
-                reopen = false;
-            }
 
             case 10 -> nextDifficulty(settings);
 
@@ -622,21 +591,22 @@ public class WorldSettingsGUI implements Listener {
 
             case 40 -> {
 
-                if (game instanceof MobArmyBattleGame mobArmyGame) {
-
-                    mobArmyGame.getEventSettingsGUI()
-                            .open(player);
-
-                } else {
-
-                    player.closeInventory();
-                }
-
                 reopen = false;
-            }
 
-            default -> {
-                return;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+
+                    if (!player.isOnline()) return;
+
+                    if (game.isLoaded()
+                            && plugin.getGameManager().getSelectedGame() == game) {
+
+                        game.openSettings(player);
+
+                    } else {
+
+                        player.closeInventory();
+                    }
+                });
             }
         }
 
