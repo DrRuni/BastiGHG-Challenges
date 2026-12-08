@@ -45,7 +45,8 @@ public final class PluginFileManager {
             new GameFiles("LevelBlock", "games/levelblock",
                     List.of("gamedata.yml"), List.of(), true),
             new GameFiles("ChunkRandomizer", "games/chunkrandomizer",
-                    List.of("gamedata.yml"), List.of(), true)
+                    List.of("gamedata.yml", "gamesettings.yml"),
+                    List.of(), false)
     );
 
     private static final List<String> LANGUAGES = List.of(
@@ -302,6 +303,12 @@ public final class PluginFileManager {
         for (String path : latest.getKeys(true)) {
             if (latest.isConfigurationSection(path)) {
                 ConfigurationSection section = latest.getConfigurationSection(path);
+
+                if (EMPTY_MARKER.equals(existing.get(path))) {
+                    existing.set(path, null);
+                    existing.createSection(path);
+                    added++;
+                }
 
                 if (!existing.contains(path, true)
                         && section != null

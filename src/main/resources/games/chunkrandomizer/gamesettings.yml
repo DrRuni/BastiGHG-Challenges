@@ -1,0 +1,17 @@
+# FileManagement Settings
+filemanagement:
+  locked: false
+  protect-values: true
+
+# Settings
+world-settings:
+  keep-inventory: true
+  night-vision-enabled: false
+  mob-spawning: true
+  daylight-cycle: true
+  difficulty: normal
+  world-time: 6000
+game-settings:
+  difficulty: NORMAL
+  progressive-difficulty: false
+  excluded-mobs: []

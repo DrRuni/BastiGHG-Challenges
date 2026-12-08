@@ -1,11 +1,9 @@
 # FileManagement Settings
-
 filemanagement:
   locked: false
   protect-values: true
 
-# Gamesettings
-
+# Settings
 world-settings:
   keep-inventory: true
   night-vision-enabled: false
@@ -13,5 +11,4 @@ world-settings:
   daylight-cycle: true
   difficulty: normal
   world-time: 6000
-
 game-settings:

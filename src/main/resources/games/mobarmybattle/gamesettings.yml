@@ -1,11 +1,9 @@
 # FileManagement Settings
-
 filemanagement:
   locked: false
   protect-values: true
 
-# Gamesettings
-
+# Settings
 world-settings:
   keep-inventory: true
   night-vision-enabled: false
@@ -17,7 +15,6 @@ game-settings:
   randomizer-enabled: true
   chest-randomizer-enabled: true
   arena-compass-enabled: false
-
 
 # Blocked Items
 randomizer:
