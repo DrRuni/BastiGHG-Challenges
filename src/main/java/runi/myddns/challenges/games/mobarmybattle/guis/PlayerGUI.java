@@ -15,7 +15,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.games.mobarmybattle.utils.Sounds;
+import runi.myddns.challenges.core.utils.Sounds;
 
 public class PlayerGUI implements Listener {
 

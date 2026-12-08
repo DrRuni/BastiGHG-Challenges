@@ -12,7 +12,7 @@ import net.kyori.adventure.title.Title;
 import net.kyori.adventure.text.Component;
 import runi.myddns.challenges.games.mobarmybattle.guis.UnifiedWaveGUI;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.games.mobarmybattle.utils.Sounds;
+import runi.myddns.challenges.core.utils.Sounds;
 
 import java.time.Duration;
 import java.util.Locale;

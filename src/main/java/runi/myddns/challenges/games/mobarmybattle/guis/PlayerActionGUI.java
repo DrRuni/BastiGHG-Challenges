@@ -20,7 +20,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.jetbrains.annotations.NotNull;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.games.mobarmybattle.utils.Sounds;
+import runi.myddns.challenges.core.utils.Sounds;
 
 import java.util.List;
 import java.util.UUID;

@@ -12,7 +12,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.games.mobarmybattle.utils.Sounds;
+import runi.myddns.challenges.core.utils.Sounds;
 
 import java.util.ArrayList;
 import java.util.List;

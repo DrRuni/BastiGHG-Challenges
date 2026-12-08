@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.mobarmybattle.utils;
+package runi.myddns.challenges.core.utils;
 
 import org.bukkit.Location;
 import org.bukkit.Sound;

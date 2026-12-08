@@ -18,7 +18,7 @@ import org.bukkit.persistence.PersistentDataType;
 import runi.myddns.challenges.games.mobarmybattle.managers.event.ArenaConfig;
 import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.games.mobarmybattle.utils.Sounds;
+import runi.myddns.challenges.core.utils.Sounds;
 
 import java.time.Duration;
 import java.util.ArrayList;

@@ -13,7 +13,7 @@ import net.kyori.adventure.title.Title;
 import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.utils.ResetMessageUtil;
-import runi.myddns.challenges.games.mobarmybattle.utils.Sounds;
+import runi.myddns.challenges.core.utils.Sounds;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 import runi.myddns.challenges.games.mobarmybattle.managers.world.TeleportManager;
 
