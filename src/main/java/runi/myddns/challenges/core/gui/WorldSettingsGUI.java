@@ -1,7 +1,6 @@
 package runi.myddns.challenges.core.gui;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.inventory.InventoryHolder;
@@ -13,22 +12,39 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.game.ChallengeGame;
+import runi.myddns.challenges.core.utils.GUIUtils;
+import runi.myddns.challenges.core.utils.Sounds;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
 import static runi.myddns.challenges.core.utils.ColorUtil.gradientText;
 import static runi.myddns.challenges.core.utils.DisplayColor.*;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 public class WorldSettingsGUI implements Listener {
+
+    private static final int SIZE = 45;
+
+    private static final int DIFFICULTY_SLOT = 10;
+    private static final int MOB_SPAWNING_SLOT = 13;
+    private static final int KEEP_INVENTORY_SLOT = 16;
+    private static final int NIGHT_VISION_SLOT = 20;
+    private static final int WORLD_TIME_SLOT = 22;
+    private static final int DAYLIGHT_CYCLE_SLOT = 24;
+
+    // MobArmyBattle Settings
+    private static final int BLOCK_RANDOMIZER_SLOT = 28;
+    private static final int CHEST_RANDOMIZER_SLOT = 30;
+    private static final int MOB_EXCLUSIONS_SLOT = 32;
+    private static final int RANDOMIZER_RESET_SLOT = 34;
+
+    // Navigation
+    private static final int BACK_SLOT = 40;
 
     private static class WorldSettingsHolder
             implements InventoryHolder {
@@ -111,165 +127,108 @@ public class WorldSettingsGUI implements Listener {
 
         Inventory inv = Bukkit.createInventory(
                 holder,
-                45,
-                Component.text(
-                        plugin.getLanguageManager()
-                                .get("world-settings.title-prefix"),
-                        TextColor.color(BLACK)
-                ).append(
-                        getGameTitle(game)
-                )
+                SIZE,
+                getGameTitle(game)
+                        .append(Component.text(
+                                " » World",
+                                TextColor.color(BLACK)
+                        ))
         );
+
         holder.setInventory(inv);
 
-        inv.setItem(
-                10,
-                createDifficultyItem(
-                        settings.getDifficulty()
-                )
-        );
+        GUIUtils.fillFrame(inv, getFrameMaterial(game));
 
-        inv.setItem(
-                13,
-                createToggleItem(
-                        settings.isMobSpawningEnabled()
-                                ? Material.ZOMBIE_HEAD
-                                : Material.PLAYER_HEAD,
-                        plugin.getLanguageManager().get("world-settings.mob-spawning"),
-                        settings.isMobSpawningEnabled()
-                )
-        );
+        boolean mobSpawningOn = settings.isMobSpawningEnabled();
+        boolean keepInvOn = settings.isKeepInventoryEnabled();
+        boolean nightVisionOn = settings.isNightVisionEnabled();
+        boolean daylightCycleOn = settings.isDaylightCycleEnabled();
+        String difficulty = settings.getDifficulty();
+        long currentTime = settings.getWorldTime();
 
-        inv.setItem(
-                16,
-                createToggleItem(
-                        settings.isKeepInventoryEnabled()
-                                ? Material.LIME_WOOL
-                                : Material.RED_WOOL,
-                        plugin.getLanguageManager().get("world-settings.keep-inventory"),
-                        settings.isKeepInventoryEnabled()
-                )
-        );
+        inv.setItem(DIFFICULTY_SLOT, createDifficultyItem(difficulty));
 
-        inv.setItem(
-                20,
-                createToggleItem(
-                        settings.isNightVisionEnabled()
-                                ? Material.LIGHT
-                                : Material.GRAY_CANDLE,
-                        plugin.getLanguageManager().get("world-settings.night-vision"),
-                        settings.isNightVisionEnabled()
-                )
-        );
+        inv.setItem(MOB_SPAWNING_SLOT, createToggleItem(
+                mobSpawningOn ? Material.ZOMBIE_HEAD : Material.PLAYER_HEAD,
+                "world-settings.mob-spawning",
+                mobSpawningOn
+        ));
 
-        inv.setItem(
-                22,
-                createTimeItem(
-                        settings.getWorldTime()
-                )
-        );
+        inv.setItem(KEEP_INVENTORY_SLOT, createToggleItem(
+                keepInvOn ? Material.LIME_WOOL : Material.RED_WOOL,
+                "world-settings.keep-inventory",
+                keepInvOn
+        ));
 
-        inv.setItem(
-                24,
-                createToggleItem(
-                        settings.isDaylightCycleEnabled()
-                                ? Material.CLOCK
-                                : Material.DAYLIGHT_DETECTOR,
-                        plugin.getLanguageManager().get("world-settings.daylight-cycle"),
-                        settings.isDaylightCycleEnabled()
-                )
-        );
+        inv.setItem(NIGHT_VISION_SLOT, createToggleItem(
+                nightVisionOn ? Material.LIGHT : Material.GRAY_CANDLE,
+                "world-settings.night-vision",
+                nightVisionOn
+        ));
+
+        inv.setItem(WORLD_TIME_SLOT, createTimeItem(currentTime));
+
+        inv.setItem(DAYLIGHT_CYCLE_SLOT, createToggleItem(
+                daylightCycleOn ? Material.CLOCK : Material.DAYLIGHT_DETECTOR,
+                "world-settings.daylight-cycle",
+                daylightCycleOn
+        ));
 
         if (game instanceof MobArmyBattleGame mobArmyGame) {
 
-            boolean randomizerOn =
-                    mobArmyGame.getBlockRandomizerManager()
-                            .isGlobalRandomizerEnabled();
+            boolean randomizerOn = mobArmyGame.getBlockRandomizerManager()
+                    .isGlobalRandomizerEnabled();
 
-            boolean chestRandomizerOn =
-                    mobArmyGame.getWorldSettings()
-                            .isChestRandomizerEnabled();
+            boolean chestRandomizerOn = mobArmyGame.getWorldSettings()
+                    .isChestRandomizerEnabled();
 
-            inv.setItem(
-                    28,
-                    createItem(
-                            randomizerOn
-                                    ? Material.LIME_WOOL
-                                    : Material.RED_WOOL,
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.name"
-                                    ),
-                            Component.empty(),
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.description-1"
-                                    ),
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.description-2"
-                                    )
-                    )
-            );
+            inv.setItem(BLOCK_RANDOMIZER_SLOT, createItem(
+                    randomizerOn ? Material.LIME_WOOL : Material.RED_WOOL,
+                    createToggleName(mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.name"), randomizerOn),
+                    Component.empty(),
+                    createStatus(randomizerOn),
+                    Component.empty(),
+                    mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.description-1"),
+                    mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.description-2")
+            ));
 
-            inv.setItem(
-                    30,
-                    createItem(
-                            chestRandomizerOn
-                                    ? Material.CHEST
-                                    : Material.BARRIER,
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.chest-randomizer.name"
-                                    )
-                    )
-            );
+            inv.setItem(CHEST_RANDOMIZER_SLOT, createItem(
+                    chestRandomizerOn ? Material.CHEST : Material.BARRIER,
+                    createToggleName(mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.chest-randomizer.name"), chestRandomizerOn),
+                    Component.empty(),
+                    createStatus(chestRandomizerOn)
+            ));
 
-            inv.setItem(
-                    32,
-                    createItem(
-                            Material.SPAWNER,
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.exclusions.name"
-                                    ),
-                            Component.empty(),
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.exclusions.description-1"
-                                    ),
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.exclusions.description-2"
-                                    )
-                    )
-            );
+            inv.setItem(MOB_EXCLUSIONS_SLOT, createItem(
+                    Material.SPAWNER,
+                    mobArmyGame.getLanguageManager().getComponent(
+                                    "world-settings-gui.block-randomizer.exclusions.name")
+                            .colorIfAbsent(TextColor.color(GUI_BUTTON)),
+                    Component.empty(),
+                    mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.exclusions.description-1"),
+                    mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.exclusions.description-2")
+            ));
 
-            inv.setItem(
-                    34,
-                    createItem(
-                            Material.TNT,
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.reset.name"
-                                    ),
-                            Component.empty(),
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.reset.description-1"
-                                    ),
-                            mobArmyGame.getLanguageManager()
-                                    .getComponent(
-                                            "world-settings-gui.block-randomizer.reset.description-2"
-                                    )
-                    )
-            );
+            inv.setItem(RANDOMIZER_RESET_SLOT, createItem(
+                    Material.TNT,
+                    mobArmyGame.getLanguageManager().getComponent(
+                                    "world-settings-gui.block-randomizer.reset.name")
+                            .colorIfAbsent(TextColor.color(GUI_RESET)),
+                    Component.empty(),
+                    mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.reset.description-1"),
+                    mobArmyGame.getLanguageManager().getComponent(
+                            "world-settings-gui.block-randomizer.reset.description-2")
+            ));
         }
 
-        inv.setItem(
-                40,
-                createBackButton()
-        );
+        inv.setItem(BACK_SLOT, createBackButton());
 
         player.openInventory(inv);
     }
@@ -280,168 +239,158 @@ public class WorldSettingsGUI implements Listener {
             Component... loreLines
     ) {
 
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-
-        if (meta == null) {
-            return item;
-        }
-
-        meta.displayName(name);
-
-        List<Component> lore = new ArrayList<>();
-
-        if (loreLines != null) {
-            for (Component line : loreLines) {
-                if (line != null) {
-                    lore.add(line);
-                }
-            }
-        }
-
-        meta.lore(lore);
-
-        meta.addItemFlags(
-                ItemFlag.HIDE_ATTRIBUTES,
-                ItemFlag.HIDE_ENCHANTS,
-                ItemFlag.HIDE_UNBREAKABLE
+        // GUIUtils übernimmt die gemeinsame Item-Erstellung.
+        // Der Component-Name bleibt erhalten, damit mehrere Farben möglich sind.
+        ItemStack item = GUIUtils.createItem(
+                material, "", TextColor.color(GUI_BUTTON), loreLines
         );
 
-        item.setItemMeta(meta);
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta != null) {
+            meta.displayName(name
+                    .decoration(TextDecoration.ITALIC, false)
+                    .decoration(TextDecoration.BOLD, false));
+            item.setItemMeta(meta);
+        }
 
         return item;
     }
 
     private ItemStack createToggleItem(
             Material material,
-            String name,
+            String namePath,
             boolean state
     ) {
 
-        String stateText =
-                plugin.getLanguageManager().get(
-                        state
-                                ? "world-settings.state.on"
-                                : "world-settings.state.off"
-                );
-
-        Component displayName =
-                Component.text(
-                        stateText + " - " + name
-                );
+        Component name = createToggleName(
+                Component.text(lang(namePath), TextColor.color(GUI_BUTTON)),
+                state
+        );
 
         return createItem(
                 material,
-                displayName,
+                name,
                 Component.empty(),
-                Component.text(
-                        plugin.getLanguageManager().get(
-                                "world-settings.state.status",
-                                "state",
-                                stateText
-                        )
-                )
+                createStatus(state)
         );
     }
 
-    private ItemStack createDifficultyItem(
-            String difficulty
-    ) {
+    private Component createToggleName(Component name, boolean state) {
 
-        Material material =
-                getDifficultyMaterial(difficulty);
+        return Component.empty()
+                .append(Component.text(getStateText(state), getStateColor(state)))
+                .append(Component.text(" - ", TextColor.color(GUI_DESCRIPTION)))
+                .append(name.colorIfAbsent(TextColor.color(GUI_BUTTON)));
+    }
 
-        String difficultyName =
-                getDifficultyName(difficulty);
+    private Component createStatus(boolean state) {
+
+        String stateText = getStateText(state);
+
+        return colorValue(
+                plugin.getLanguageManager().get(
+                        "world-settings.state.status", "state", stateText),
+                stateText,
+                TextColor.color(GUI_DESCRIPTION),
+                getStateColor(state)
+        );
+    }
+
+    private String getStateText(boolean state) {
+        return lang(state ? "world-settings.state.on" : "world-settings.state.off");
+    }
+
+    private TextColor getStateColor(boolean state) {
+        return TextColor.color(state ? GUI_ENABLED : GUI_DISABLED);
+    }
+
+    private ItemStack createDifficultyItem(String difficulty) {
+
+        Material material = getDifficultyMaterial(difficulty);
+        String difficultyName = getDifficultyName(difficulty);
+
+        TextColor difficultyColor = TextColor.color(switch (difficulty.toLowerCase(Locale.ROOT)) {
+            case "peaceful" -> SOFT_WHITE;
+            case "easy" -> GUI_ENABLED;
+            case "hard" -> GUI_RESET;
+            case "ultra-hardcore" -> PURPLE;
+            case "ultra-ultra-hardcore" -> DARK_GREY;
+            default -> YELLOW;
+        });
 
         return createItem(
                 material,
-                Component.text(
+                colorValue(
                         plugin.getLanguageManager().get(
-                                "world-settings.difficulty.title",
-                                "difficulty",
-                                difficultyName
-                        )
+                                "world-settings.difficulty.title", "difficulty", difficultyName),
+                        difficultyName,
+                        TextColor.color(GUI_BUTTON),
+                        difficultyColor
                 ),
                 Component.empty(),
-                Component.text(
-                        plugin.getLanguageManager()
-                                .get("world-settings.difficulty.click")
-                )
+                Component.text(lang("world-settings.difficulty.click"),
+                        TextColor.color(GUI_CLICK_HINT))
         );
     }
 
-    private ItemStack createTimeItem(
-            long currentTime
-    ) {
+    private ItemStack createTimeItem(long currentTime) {
 
-        String phase;
+        String phaseKey;
         Material material;
+        TextColor phaseColor;
 
         if (currentTime < 6000) {
-
-            phase = plugin.getLanguageManager()
-                    .get("world-settings.time.morning");
-
+            phaseKey = "morning";
             material = Material.ORANGE_WOOL;
+            phaseColor = TextColor.color(ORANGE);
 
         } else if (currentTime < 12000) {
-
-            phase = plugin.getLanguageManager()
-                    .get("world-settings.time.noon");
-
+            phaseKey = "noon";
             material = Material.YELLOW_WOOL;
+            phaseColor = TextColor.color(YELLOW);
 
         } else if (currentTime < 18000) {
-
-            phase = plugin.getLanguageManager()
-                    .get("world-settings.time.evening");
-
+            phaseKey = "evening";
             material = Material.RED_WOOL;
+            phaseColor = TextColor.color(BLOOD_ORANGE);
 
         } else {
-
-            phase = plugin.getLanguageManager()
-                    .get("world-settings.time.night");
-
+            phaseKey = "night";
             material = Material.BLUE_WOOL;
+            phaseColor = TextColor.color(LIGHT_BLUE);
         }
+
+        String phase = lang("world-settings.time." + phaseKey);
 
         return createItem(
                 material,
-                Component.text(
+                colorValue(
                         plugin.getLanguageManager().get(
-                                "world-settings.time.title",
-                                "phase",
-                                phase
-                        )
+                                "world-settings.time.title", "phase", phase),
+                        phase,
+                        TextColor.color(GUI_BUTTON),
+                        phaseColor
                 ),
                 Component.empty(),
-                Component.text(
-                        plugin.getLanguageManager()
-                                .get("world-settings.time.click")
-                )
+                Component.text(lang("world-settings.time.click"),
+                        TextColor.color(GUI_CLICK_HINT))
         );
     }
 
     private ItemStack createBackButton() {
+        return GUIUtils.createBackButton(lang("world-settings.back.name"));
+    }
 
-        ItemStack item = new ItemStack(Material.ARROW);
-        ItemMeta meta = item.getItemMeta();
+    private Material getFrameMaterial(ChallengeGame game) {
 
-        meta.displayName(
-                Component.text(
-                                plugin.getLanguageManager()
-                                        .get("world-settings.back.name")
-                        )
-                        .color(NamedTextColor.DARK_AQUA)
-                        .decoration(TextDecoration.ITALIC, true)
-                        .decoration(TextDecoration.BOLD, false)
-        );
-
-        item.setItemMeta(meta);
-
-        return item;
+        return switch (game.getId().toLowerCase(Locale.ROOT)) {
+            case "mobarmybattle" -> Material.PURPLE_STAINED_GLASS_PANE;
+            case "levelborder" -> Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+            case "levelblock" -> Material.LIME_STAINED_GLASS_PANE;
+            case "chunkrandomizer" -> Material.ORANGE_STAINED_GLASS_PANE;
+            default -> Material.GRAY_STAINED_GLASS_PANE;
+        };
     }
 
     @EventHandler
@@ -485,31 +434,51 @@ public class WorldSettingsGUI implements Listener {
 
         switch (slot) {
 
-            case 10 -> nextDifficulty(settings);
+            case DIFFICULTY_SLOT -> {
+                Sounds.playClick(player);
+                nextDifficulty(settings);
+            }
 
-            case 13 -> settings.setMobSpawning(
-                    !settings.isMobSpawningEnabled()
-            );
+            case MOB_SPAWNING_SLOT -> {
+                Sounds.playClick(player);
+                settings.setMobSpawning(
+                        !settings.isMobSpawningEnabled()
+                );
+            }
 
-            case 16 -> settings.setKeepInventory(
-                    !settings.isKeepInventoryEnabled()
-            );
+            case KEEP_INVENTORY_SLOT -> {
+                Sounds.playClick(player);
+                settings.setKeepInventory(
+                        !settings.isKeepInventoryEnabled()
+                );
+            }
 
-            case 20 -> settings.setNightVisionEnabled(
-                    !settings.isNightVisionEnabled()
-            );
+            case NIGHT_VISION_SLOT -> {
+                Sounds.playClick(player);
+                settings.setNightVisionEnabled(
+                        !settings.isNightVisionEnabled()
+                );
+            }
 
-            case 22 -> nextWorldTime(settings);
+            case WORLD_TIME_SLOT -> {
+                Sounds.playClick(player);
+                nextWorldTime(settings);
+            }
 
-            case 24 -> settings.setDaylightCycle(
-                    !settings.isDaylightCycleEnabled()
-            );
+            case DAYLIGHT_CYCLE_SLOT -> {
+                Sounds.playClick(player);
+                settings.setDaylightCycle(
+                        !settings.isDaylightCycleEnabled()
+                );
+            }
 
-            case 28 -> {
+            case BLOCK_RANDOMIZER_SLOT -> {
 
                 if (!(game instanceof MobArmyBattleGame mobArmyGame)) {
                     return;
                 }
+
+                Sounds.playClick(player);
 
                 mobArmyGame.getWorldSettings()
                         .toggleRandomizer();
@@ -534,11 +503,13 @@ public class WorldSettingsGUI implements Listener {
                 );
             }
 
-            case 30 -> {
+            case CHEST_RANDOMIZER_SLOT -> {
 
                 if (!(game instanceof MobArmyBattleGame mobArmyGame)) {
                     return;
                 }
+
+                Sounds.playClick(player);
 
                 mobArmyGame.getWorldSettings()
                         .toggleChestRandomizer();
@@ -560,11 +531,13 @@ public class WorldSettingsGUI implements Listener {
                 );
             }
 
-            case 32 -> {
+            case MOB_EXCLUSIONS_SLOT -> {
 
                 if (!(game instanceof MobArmyBattleGame mobArmyGame)) {
                     return;
                 }
+
+                Sounds.playClick(player);
 
                 mobArmyGame.getSpawnEggGUI()
                         .openGUI(player);
@@ -572,11 +545,13 @@ public class WorldSettingsGUI implements Listener {
                 reopen = false;
             }
 
-            case 34 -> {
+            case RANDOMIZER_RESET_SLOT -> {
 
                 if (!(game instanceof MobArmyBattleGame mobArmyGame)) {
                     return;
                 }
+
+                Sounds.playReset(player);
 
                 mobArmyGame.getBlockRandomizerManager()
                         .resetRandomizer();
@@ -589,8 +564,9 @@ public class WorldSettingsGUI implements Listener {
                 );
             }
 
-            case 40 -> {
+            case BACK_SLOT -> {
 
+                Sounds.playBack(player);
                 reopen = false;
 
                 Bukkit.getScheduler().runTask(plugin, () -> {
@@ -608,14 +584,17 @@ public class WorldSettingsGUI implements Listener {
                     }
                 });
             }
+            default -> {
+                return;
+            }
         }
 
-        if (slot == 10
-                || slot == 13
-                || slot == 16
-                || slot == 20
-                || slot == 22
-                || slot == 24) {
+        if (slot == DIFFICULTY_SLOT
+                || slot == MOB_SPAWNING_SLOT
+                || slot == KEEP_INVENTORY_SLOT
+                || slot == NIGHT_VISION_SLOT
+                || slot == WORLD_TIME_SLOT
+                || slot == DAYLIGHT_CYCLE_SLOT) {
 
             settings.save();
             settings.applyAll();
@@ -737,5 +716,27 @@ public class WorldSettingsGUI implements Listener {
         }
 
         settings.setWorldTime(next);
+    }
+    private String lang(String path) {
+        return plugin.getLanguageManager().get(path);
+    }
+
+    private Component colorValue(
+            String text,
+            String value,
+            TextColor baseColor,
+            TextColor valueColor
+    ) {
+
+        int index = value.isEmpty() ? -1 : text.lastIndexOf(value);
+
+        if (index < 0) {
+            return Component.text(text, baseColor);
+        }
+
+        return Component.empty()
+                .append(Component.text(text.substring(0, index), baseColor))
+                .append(Component.text(value, valueColor))
+                .append(Component.text(text.substring(index + value.length()), baseColor));
     }
 }

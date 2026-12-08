@@ -1,7 +1,7 @@
 package runi.myddns.challenges.core.gui;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -26,10 +26,24 @@ import java.util.List;
 
 import java.util.Locale;
 
-import static runi.myddns.challenges.core.utils.ColorUtil.gradientText;
 import static runi.myddns.challenges.core.utils.DisplayColor.*;
 
 public class ResetManagementGUI implements Listener {
+
+    private static final int SIZE = 27;
+
+    // MobArmyBattle
+    private static final int MAB_PROGRESS_SLOT = 10;
+    private static final int MAB_TEAMWORLDS_SLOT = 12;
+    private static final int MAB_ARENA_SLOT = 14;
+    private static final int MAB_ALL_SLOT = 16;
+
+    // LevelBorder, LevelBlock, ChunkRandomizer
+    private static final int GAMEDATA_RESET_SLOT = 11;
+    private static final int WORLD_RESET_SLOT = 15;
+
+    // Navigation
+    private static final int BACK_SLOT = 22;
 
     private static class ResetManagementHolder
             implements InventoryHolder {
@@ -53,36 +67,22 @@ public class ResetManagementGUI implements Listener {
         String gameName = game.getDisplayName();
 
         return switch (game.getId().toLowerCase(Locale.ROOT)) {
+            case "mobarmybattle" -> GUIUtils.createTitle(gameName, "Reset", BRIGHT_RED, BLUE);
+            case "levelborder" -> GUIUtils.createTitle(gameName, "Reset", LIGHT_BLUE, DEEP_BLUE);
+            case "levelblock" -> GUIUtils.createTitle(gameName, "Reset", LIME, DARK_GREEN);
+            case "chunkrandomizer" -> GUIUtils.createTitle(gameName, "Reset", ORANGE, BLOOD_ORANGE);
+            default -> GUIUtils.createTitle(gameName, "Reset", WHITE, LIGHT_GREY);
+        };
+    }
 
-            case "mobarmybattle" -> gradientText(
-                    gameName,
-                    BRIGHT_RED,
-                    BLUE
-            );
+    private Material getFrameMaterial(ChallengeGame game) {
 
-            case "levelborder" -> gradientText(
-                    gameName,
-                    LIGHT_BLUE,
-                    DEEP_BLUE
-            );
-
-            case "levelblock" -> gradientText(
-                    gameName,
-                    LIME,
-                    DARK_GREEN
-            );
-
-            case "chunkrandomizer" -> gradientText(
-                    gameName,
-                    ORANGE,
-                    BLOOD_ORANGE
-            );
-
-            default -> gradientText(
-                    gameName,
-                    WHITE,
-                    LIGHT_GREY
-            );
+        return switch (game.getId().toLowerCase(Locale.ROOT)) {
+            case "mobarmybattle" -> Material.PURPLE_STAINED_GLASS_PANE;
+            case "levelborder" -> Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+            case "levelblock" -> Material.LIME_STAINED_GLASS_PANE;
+            case "chunkrandomizer" -> Material.ORANGE_STAINED_GLASS_PANE;
+            default -> Material.GRAY_STAINED_GLASS_PANE;
         };
     }
 
@@ -137,103 +137,99 @@ public class ResetManagementGUI implements Listener {
         Inventory inventory =
                 Bukkit.createInventory(
                         holder,
-                        27,
-                        Component.text(
-                                plugin.getLanguageManager()
-                                        .get("reset-management.title-prefix"),
-                                NamedTextColor.BLACK
-                        ).append(
-                                getGameTitle(game)
-                        )
+                        SIZE,
+                        getGameTitle(game)
                 );
 
         holder.setInventory(inventory);
 
+        GUIUtils.fillFrame(inventory, getFrameMaterial(game));
+
         if (game instanceof MobArmyBattleGame) {
-            inventory.setItem(10, createItem(
+            inventory.setItem(MAB_PROGRESS_SLOT, createItem(
                     Material.EXPERIENCE_BOTTLE,
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.progress.name"),
-                    NamedTextColor.GOLD,
+                    TextColor.color(GOLD),
                     "",
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.progress.description")
             ));
 
-            inventory.setItem(12, createItem(
+            inventory.setItem(MAB_TEAMWORLDS_SLOT, createItem(
                     Material.GRASS_BLOCK,
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.teamworlds.name"),
-                    NamedTextColor.YELLOW,
+                    TextColor.color(YELLOW),
                     "",
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.teamworlds.description")
             ));
 
-            inventory.setItem(14, createItem(
+            inventory.setItem(MAB_ARENA_SLOT, createItem(
                     Material.IRON_SWORD,
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.arena.name"),
-                    NamedTextColor.RED,
+                    TextColor.color(GUI_RESET),
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.arena.line-1"),
                     "",
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.arena.line-2"),
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.arena.line-3")
             ));
 
-            inventory.setItem(16, createItem(
+            inventory.setItem(MAB_ALL_SLOT, createItem(
                     Material.TNT,
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.all.name"),
-                    NamedTextColor.DARK_RED,
+                    TextColor.color(DARK_RED),
                     "",
                     plugin.getLanguageManager().get("reset-management.mobarmybattle.all.description")
             ));
 
         } else if (game instanceof LevelBorderGame) {
 
-            inventory.setItem(11, createItem(
+            inventory.setItem(GAMEDATA_RESET_SLOT, createItem(
                     Material.PLAYER_HEAD,
                     plugin.getLanguageManager().get("reset-management.levelborder.player.name"),
-                    NamedTextColor.AQUA,
+                    TextColor.color(GUI_BUTTON),
                     plugin.getLanguageManager().get("reset-management.levelborder.player.line-1"),
                     plugin.getLanguageManager().get("reset-management.levelborder.player.line-2")
             ));
 
-            inventory.setItem(15, createItem(
+            inventory.setItem(WORLD_RESET_SLOT, createItem(
                     Material.TNT,
                     plugin.getLanguageManager().get("reset-management.levelborder.world.name"),
-                    NamedTextColor.RED,
+                    TextColor.color(GUI_RESET),
                     plugin.getLanguageManager().get("reset-management.levelborder.world.line-1"),
                     plugin.getLanguageManager().get("reset-management.levelborder.world.line-2")
             ));
 
         } else if (game.getId().equalsIgnoreCase("levelblock")) {
 
-            inventory.setItem(11, createItem(
+            inventory.setItem(GAMEDATA_RESET_SLOT, createItem(
                     Material.PLAYER_HEAD,
                     plugin.getLanguageManager().get("reset-management.levelblock.player.name"),
-                    NamedTextColor.AQUA,
+                    TextColor.color(GUI_BUTTON),
                     plugin.getLanguageManager().get("reset-management.levelblock.player.line-1"),
                     plugin.getLanguageManager().get("reset-management.levelblock.player.line-2")
             ));
 
-            inventory.setItem(15, createItem(
+            inventory.setItem(WORLD_RESET_SLOT, createItem(
                     Material.TNT,
                     plugin.getLanguageManager().get("reset-management.levelblock.world.name"),
-                    NamedTextColor.RED,
+                    TextColor.color(GUI_RESET),
                     plugin.getLanguageManager().get("reset-management.levelblock.world.line-1"),
                     plugin.getLanguageManager().get("reset-management.levelblock.world.line-2")
             ));
 
         } else if (game.getId().equalsIgnoreCase("chunkrandomizer")) {
 
-            inventory.setItem(11, createItem(
+            inventory.setItem(GAMEDATA_RESET_SLOT, createItem(
                     Material.REDSTONE,
                     plugin.getLanguageManager().get("reset-management.data.name"),
-                    NamedTextColor.GOLD,
+                    TextColor.color(GOLD),
                     plugin.getLanguageManager().get("reset-management.data.line-1"),
                     plugin.getLanguageManager().get("reset-management.data.line-2")
             ));
 
-            inventory.setItem(15, createItem(
+            inventory.setItem(WORLD_RESET_SLOT, createItem(
                     Material.TNT,
                     plugin.getLanguageManager().get("reset-management.all.name"),
-                    NamedTextColor.RED,
+                    TextColor.color(GUI_RESET),
                     plugin.getLanguageManager().get("reset-management.all.line-1"),
                     plugin.getLanguageManager().get("reset-management.all.line-2"),
                     plugin.getLanguageManager().get("reset-management.all.line-3")
@@ -241,7 +237,7 @@ public class ResetManagementGUI implements Listener {
         }
 
         inventory.setItem(
-                22,
+                BACK_SLOT,
                 GUIUtils.createBackButton(
                         plugin.getLanguageManager()
                                 .get("reset-management.back.name")
@@ -298,7 +294,7 @@ public class ResetManagementGUI implements Listener {
         }
 
         // Zurück zum jeweiligen GameSettingsGUI
-        if (slot == 22) {
+        if (slot == BACK_SLOT) {
             Sounds.playBack(player);
             Inventory inventory = event.getView().getTopInventory();
 
@@ -319,22 +315,22 @@ public class ResetManagementGUI implements Listener {
         }
 
         if (game instanceof MobArmyBattleGame mab) {
-            if (slot != 10 && slot != 12 && slot != 14 && slot != 16) return;
+            if (slot != MAB_PROGRESS_SLOT && slot != MAB_TEAMWORLDS_SLOT && slot != MAB_ARENA_SLOT && slot != MAB_ALL_SLOT) return;
 
             Sounds.playClick(player);
 
             switch (slot) {
-                case 10 -> plugin.getVoteManager().startVote(
+                case MAB_PROGRESS_SLOT -> plugin.getVoteManager().startVote(
                         game.getDisplayName(),
                         plugin.getLanguageManager().get("reset-management.mobarmybattle.progress.name"),
                         () -> mab.getEventManager().resetGame()
                 );
-                case 12 -> plugin.getVoteManager().startVote(
+                case MAB_TEAMWORLDS_SLOT -> plugin.getVoteManager().startVote(
                         game.getDisplayName(),
                         plugin.getLanguageManager().get("reset-management.mobarmybattle.teamworlds.name"),
                         () -> mab.getWorldManager().resetTeamWorlds()
                 );
-                case 14 -> plugin.getVoteManager().startVote(
+                case MAB_ARENA_SLOT -> plugin.getVoteManager().startVote(
                         game.getDisplayName(),
                         plugin.getLanguageManager().get("reset-management.mobarmybattle.arena.name"),
                         () -> plugin.getGameResetManager().resetSelectedWorlds(
@@ -344,7 +340,7 @@ public class ResetManagementGUI implements Listener {
                                 () -> mab.getArenaConfig().reload()
                         )
                 );
-                case 16 -> plugin.getVoteManager().startVote(
+                case MAB_ALL_SLOT -> plugin.getVoteManager().startVote(
                         game.getDisplayName(),
                         plugin.getLanguageManager().get("reset-management.mobarmybattle.all.name"),
                         () -> plugin.getGameResetManager().resetWorlds(mab)
@@ -356,7 +352,7 @@ public class ResetManagementGUI implements Listener {
 
         switch (slot) {
 
-            case 11 -> {
+            case GAMEDATA_RESET_SLOT -> {
 
                 Sounds.playClick(player);
 
@@ -371,7 +367,7 @@ public class ResetManagementGUI implements Listener {
                 }
             }
 
-            case 15 -> {
+            case WORLD_RESET_SLOT -> {
 
                 Sounds.playClick(player);
 
@@ -411,7 +407,7 @@ public class ResetManagementGUI implements Listener {
     private ItemStack createItem(
             Material material,
             String name,
-            NamedTextColor color,
+            TextColor color,
             String... lore
     ) {
 
@@ -443,16 +439,15 @@ public class ResetManagementGUI implements Listener {
             StringBuilder line = new StringBuilder();
             for (String word : paragraph.trim().split("\\s+")) {
                 if (!line.isEmpty() && line.length() + 1 + word.length() > MAX_LORE_LINE_LENGTH) {
-                    output.add(Component.text(line.toString(), NamedTextColor.GRAY));
+                    output.add(Component.text(line.toString(), TextColor.color(GUI_DESCRIPTION)));
                     line.setLength(0);
                 }
                 if (!line.isEmpty()) line.append(' ');
                 line.append(word);
             }
             if (!line.isEmpty()) {
-                output.add(Component.text(line.toString(), NamedTextColor.GRAY));
+                output.add(Component.text(line.toString(), TextColor.color(GUI_DESCRIPTION)));
             }
         }
     }
-
 }
