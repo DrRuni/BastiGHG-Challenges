@@ -18,12 +18,12 @@ import runi.myddns.challenges.core.utils.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 
-public class OptionsGUI implements Listener {
+public class GameSettingsGUI implements Listener {
 
     private final MobArmyBattleGame game;
     private final LanguageManager languageManager;
 
-    public OptionsGUI(MobArmyBattleGame game, LanguageManager languageManager) {
+    public GameSettingsGUI(MobArmyBattleGame game, LanguageManager languageManager) {
         this.game = game;
         this.languageManager = languageManager;
     }

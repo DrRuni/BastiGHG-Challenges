@@ -49,7 +49,7 @@ public class MobArmyBattleGame implements ChallengeGame {
     private WorldSettings worldSettings;
     private final GameWorldSettingsManager worldSettingsManager;
     private ArenaConfig arenaConfig;
-    public OptionsGUI optionenGUI;
+    public GameSettingsGUI optionenGUI;
     public TimerGUI timerGUI;
     public SetupGUI eventSettingsGUI;
     public TeleportGUI mobArmySettingsGUI;
@@ -248,7 +248,7 @@ public class MobArmyBattleGame implements ChallengeGame {
         arenaCompassManager = new ArenaCompassManager(this);
         teamEquipmentManager = new TeamEquipmentManager(this);
         chestRandomizerManager = new ChestRandomizerManager(this, blockRandomizerManager);
-        optionenGUI = new OptionsGUI(this, getLanguageManager());
+        optionenGUI = new GameSettingsGUI(this, getLanguageManager());
         timerGUI = new TimerGUI(this, timerManager);
         eventSettingsGUI = new SetupGUI(this);
         mobArmySettingsGUI = new TeleportGUI(this);
@@ -778,7 +778,7 @@ public class MobArmyBattleGame implements ChallengeGame {
     public EventManager getEventManager() { return eventManager; }
     public BundleManager getBundleManager() { return bundleManager; }
     public ArenaBuildProtectionManager getArenaBuildProtectionManager() { return arenaBuildProtectionManager; }
-    public OptionsGUI getOptionenGUI() { return optionenGUI; }
+    public GameSettingsGUI getOptionenGUI() { return optionenGUI; }
     public TimerGUI getTimerGUI() { return timerGUI; }
     public SetupGUI getEventSettingsGUI() { return eventSettingsGUI; }
     public TeleportGUI getMobArmySettingsGUI() { return mobArmySettingsGUI; }
