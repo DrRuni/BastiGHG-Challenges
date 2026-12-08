@@ -4,6 +4,20 @@ package runi.myddns.challenges.core.utils;
 public class DisplayColor {
 
     // ============================================================
+// 🎨 GUI DESIGN STANDARD
+// ============================================================
+
+    public static final int GUI_BUTTON      = 0x65C9BE;
+    public static final int GUI_START       = 0x9BE870;
+    public static final int GUI_RESET       = 0xE53935;
+    public static final int GUI_NAVIGATION  = 0x00AAAA;
+    public static final int GUI_DESCRIPTION = 0xAAAAAA;
+    public static final int GUI_ENABLED     = 0x9BE870;
+    public static final int GUI_DISABLED    = 0xC47A6B;
+    public static final int GUI_INACTIVE    = 0x888888;
+    public static final int GUI_CLICK_HINT  = 0x9FE2BF;
+
+    // ============================================================
     // ⚪ GRAU / NEUTRAL
     // ============================================================
 
