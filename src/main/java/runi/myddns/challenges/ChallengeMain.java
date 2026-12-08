@@ -195,6 +195,11 @@ public final class ChallengeMain extends JavaPlugin {
             gameSettings.setExecutor(new GameSettingsCommand(this));
         }
 
+        var worldSettings = getCommand("worldsettings");
+        if (worldSettings != null) {
+            worldSettings.setExecutor(new WorldSettingsCommand(this));
+        }
+
         var info = getCommand("info");
         if (info != null) {
             InfoCommand infoCommand = new InfoCommand(this);

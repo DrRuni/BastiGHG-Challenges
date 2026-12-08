@@ -2,10 +2,10 @@ name: BastiGHG-Challenges
 version: '1.2.0'
 
 game-versions:
-  mobarmybattle: '1.7.4'
+  mobarmybattle: '1.7.5'
   levelborder: '1.2.3'
   levelblock: '1.0.0 Stable'
-  chunkrandomizer: '0.8.2 Beta'
+  chunkrandomizer: '0.8.3 Beta'
 
 
 main: runi.myddns.challenges.ChallengeMain
@@ -35,7 +35,11 @@ commands:
   gamesettings:
     description: Opens the settings for the currently loaded game
     usage: /gamesettings
-    aliases: [ settings, options ]
+    aliases: [ settings, options, optionen ]
+
+  worldsettings:
+    description: Opens the world settings for the currently loaded game
+    usage: /worldsettings
 
   reset:
     description: Zeigt Reset-Befehle für die aktuelle Challenge
