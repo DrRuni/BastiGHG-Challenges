@@ -41,7 +41,7 @@ public class SetupGUI implements Listener {
         ));
 
         inv.setItem(10, createItem(
-                Material.REDSTONE_BLOCK,
+                Material.GRASS_BLOCK,
                 lang("setup-gui.world-settings.name"),
                 Component.empty(),
                 lang("setup-gui.world-settings.description")
@@ -69,7 +69,7 @@ public class SetupGUI implements Listener {
         ));
 
         inv.setItem(31, createItem(
-                Material.TNT,
+                Material.REDSTONE_BLOCK,
                 lang("setup-gui.reset-management.name"),
                 Component.empty(),
                 lang("setup-gui.reset-management.description")

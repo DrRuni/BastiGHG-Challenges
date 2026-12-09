@@ -57,7 +57,6 @@ public class GameSettingsGUI implements Listener {
 
         GUIUtils.fillFrame(inventory, game.getDifficultySettingsGUI().getFrameMaterial());
 
-        // Event starten
         inventory.setItem(GAME_START_SLOT, GUIUtils.createItem(
                 Material.ENCHANTED_GOLDEN_APPLE,
                 "Event starten",
