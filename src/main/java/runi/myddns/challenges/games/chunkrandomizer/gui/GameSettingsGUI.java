@@ -55,7 +55,7 @@ public class GameSettingsGUI implements Listener {
 
         inventory.clear();
 
-        GUIUtils.fillFrame(inventory, game.getDifficultySettingsGUI().getFrameMaterial());
+        GUIUtils.fillFrame(inventory, Material.ORANGE_STAINED_GLASS_PANE);
 
         inventory.setItem(GAME_START_SLOT, GUIUtils.createItem(
                 Material.ENCHANTED_GOLDEN_APPLE,
