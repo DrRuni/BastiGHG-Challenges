@@ -20,7 +20,6 @@ import org.joml.Vector3f;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.game.GameManager;
-import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
 
 import static runi.myddns.challenges.core.utils.DisplayColor.*;
 
@@ -434,42 +433,12 @@ public class LobbyButtonManager implements Listener {
             plugin.getGameStateManager().setStarted(true);
             game.startPlayers(lobbyWorld.getPlayers());
         }
-
         // =========================
         // SETTINGS
         // =========================
 
         if (index == 3) {
-
-            ChallengeGame game = gameManager.getSelectedGame();
-
-            if (game == null) {
-                lobbyDisplayManager.setLoadStatus(
-                        plugin.getLanguageManager().get("lobby-display.no-game-selected"),
-                        0xFF5555
-                );
-                return;
-            }
-
-            if (!game.isLoaded()) {
-                lobbyDisplayManager.setLoadStatus(
-                        plugin.getLanguageManager().get("lobby-display.settings-load-first"),
-                        0xFFAA00
-                );
-                return;
-            }
-
-            if (game instanceof MobArmyBattleGame mobArmyBattleGame) {
-                mobArmyBattleGame.getOptionenGUI().open(player);
-                return;
-            }
-
-            if (game.getId().equalsIgnoreCase("levelborder")
-                    || game.getId().equalsIgnoreCase("levelblock")
-                    || game.getId().equalsIgnoreCase("chunkrandomizer")) {
-
-                plugin.getWorldSettingsGUI().open(player);
-            }
+            player.performCommand("gamesettings");
         }
 
         TextDisplay display =
