@@ -71,17 +71,10 @@ public class GameSettingsGUI implements Listener {
                 ).decorate(TextDecoration.BOLD),
 
                 Component.empty(),
-
-                Component.text("Passe deine Challenge an und")
-                        .color(NamedTextColor.GRAY),
-
-                Component.text("starte mit deinen Einstellungen.")
-                        .color(NamedTextColor.GRAY),
-
+                Component.text("Passe deine Challenge an und").color(NamedTextColor.GRAY),
+                Component.text("starte mit deinen Einstellungen.").color(NamedTextColor.GRAY),
                 Component.empty(),
-
-                Component.text("Klicken zum Starten")
-                        .color(NamedTextColor.GREEN)
+                Component.text("Klicken zum Starten").color(NamedTextColor.GREEN)
         ));
 
         inventory.setItem(
@@ -94,16 +87,10 @@ public class GameSettingsGUI implements Listener {
                 "Welteinstellungen",
                 TextColor.color(GUI_BUTTON),
 
-                Component.text("Allgemeine Einstellungen")
-                        .color(NamedTextColor.GRAY),
-
-                Component.text("der Spielwelten anpassen.")
-                        .color(NamedTextColor.GRAY),
-
+                Component.text("Allgemeine Einstellungen").color(NamedTextColor.GRAY),
+                Component.text("der Spielwelten anpassen.").color(NamedTextColor.GRAY),
                 Component.empty(),
-
-                Component.text("Klicken zum Öffnen")
-                        .color(NamedTextColor.GREEN)
+                Component.text("Klicken zum Öffnen").color(NamedTextColor.GREEN)
         ));
 
         inventory.setItem(RESET_SLOT, GUIUtils.createItem(
@@ -113,8 +100,7 @@ public class GameSettingsGUI implements Listener {
                 TextColor.color(GUI_RESET),
 
                 Component.empty(),
-                Component.text(game.getPlugin().getLanguageManager()
-                                .get("world-settings.reset.description"),
+                Component.text(game.getPlugin().getLanguageManager().get("world-settings.reset.description"),
                         NamedTextColor.GRAY)
         ));
 
