@@ -26,9 +26,11 @@ import java.util.List;
 public class MobArmyBattleGame implements ChallengeGame {
 
     private final ChallengeMain plugin;
-    private final LobbyDisplayManager lobbyDisplayManager;
     private final List<Listener> registeredListeners = new ArrayList<>();
     private final List<BukkitTask> gameTasks = new ArrayList<>();
+    private final GameWorldSettingsManager worldSettingsManager;
+
+    private final LobbyDisplayManager lobbyDisplayManager;
     private final LanguageManager languageManager;
 
     private WorldManager worldManager;
@@ -47,7 +49,6 @@ public class MobArmyBattleGame implements ChallengeGame {
     public ArenaBuildProtectionManager arenaBuildProtectionManager;
     private ResumeManager eventResume;
     private WorldSettings worldSettings;
-    private final GameWorldSettingsManager worldSettingsManager;
     private ArenaConfig arenaConfig;
     public GameSettingsGUI optionenGUI;
     public TimerGUI timerGUI;
@@ -69,8 +70,8 @@ public class MobArmyBattleGame implements ChallengeGame {
     private ChestRandomizerManager chestRandomizerManager;
     private ButtonManager buttonManager;
 
-    private boolean loaded;
-    private boolean loading;
+    private boolean loaded = false;
+    private boolean loading = false;
 
     public MobArmyBattleGame(
             ChallengeMain plugin,
@@ -78,10 +79,7 @@ public class MobArmyBattleGame implements ChallengeGame {
     ) {
         this.plugin = plugin;
         this.lobbyDisplayManager = lobbyDisplayManager;
-        this.languageManager =
-                plugin.getLanguageManager()
-                        .forGroup(getId());
-
+        this.languageManager = plugin.getLanguageManager().forGroup(getId());
         this.worldSettingsManager =
                 new GameWorldSettingsManager(plugin, getId(), List.of(
                         "world_mobarmy_lobby",
@@ -100,10 +98,6 @@ public class MobArmyBattleGame implements ChallengeGame {
         );
     }
 
-    public File getDataFolder() {
-        return new File(plugin.getDataFolder(), "games/mobarmybattle");
-    }
-
     @Override
     public String getId() {
         return "mobarmybattle";
@@ -114,9 +108,31 @@ public class MobArmyBattleGame implements ChallengeGame {
         return "MobArmyBattle";
     }
 
+    public String getDisplayVersion() {
+        try (var stream = plugin.getResource("plugin.yml")) {
+            if (stream == null) return "V????";
+
+            var config = org.bukkit.configuration.file.YamlConfiguration
+                    .loadConfiguration(
+                            new java.io.InputStreamReader(
+                                    stream,
+                                    java.nio.charset.StandardCharsets.UTF_8
+                            )
+                    );
+
+            return "V" + config.getString(
+                    "game-versions.mobarmybattle",
+                    "????"
+            );
+        } catch (java.io.IOException e) {
+            return "V????";
+        }
+    }
 
     @Override
-    public boolean isLoading() {return loading;}
+    public boolean isLoading() {
+        return loading;
+    }
 
     @Override
     public boolean isLoaded() {
@@ -177,7 +193,7 @@ public class MobArmyBattleGame implements ChallengeGame {
                 },
                 () -> runStep(
                         languageManager.get("loading.managers"),
-                        this::initializeMobArmyBattle,
+                        this::initializeManagers,
 
                         () -> runStep(
                                 languageManager.get("loading.listeners"),
@@ -224,7 +240,7 @@ public class MobArmyBattleGame implements ChallengeGame {
         );
     }
 
-    private void initializeMobArmyBattle() {
+    private void initializeManagers() {
         resetManager = new ResetManager(this);
         blockRandomizerManager = new BlockRandomizerManager(this);
         eventResume = new ResumeManager(this);
@@ -264,9 +280,20 @@ public class MobArmyBattleGame implements ChallengeGame {
         buttonManager = new ButtonManager(this);
     }
 
-    private void registerListener(Listener listener) {
-        Bukkit.getPluginManager().registerEvents(listener, plugin);
-        registeredListeners.add(listener);
+    private void scheduleArenaReload() {
+        gameTasks.add(
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    try {
+                        arenaConfig.reload();
+                    } catch (Exception ex) {
+                        plugin.getLogger().log(
+                                java.util.logging.Level.SEVERE,
+                                "Failed to reload build protection.",
+                                ex
+                        );
+                    }
+                }, 20L)
+        );
     }
 
     private void registerListeners() {
@@ -298,6 +325,18 @@ public class MobArmyBattleGame implements ChallengeGame {
         registerListener(chestRandomizerManager);
     }
 
+    private void registerListener(Listener listener) {
+        Bukkit.getPluginManager().registerEvents(listener, plugin);
+        registeredListeners.add(listener);
+    }
+
+    private void unregisterListeners() {
+        for (Listener listener : registeredListeners) {
+            HandlerList.unregisterAll(listener);
+        }
+        registeredListeners.clear();
+    }
+
     private void registerCommands() {
         ResumeCommand resumeCmd = new ResumeCommand(this);
         registerCommand("resume", resumeCmd, resumeCmd);
@@ -317,9 +356,74 @@ public class MobArmyBattleGame implements ChallengeGame {
         registerCommand("setphase", setPhaseCommand, setPhaseCommand);
     }
 
-    @Override
-    public boolean canUnload() {
-        return hasNoPlayers();
+    private void registerCommand(String name, org.bukkit.command.CommandExecutor executor, org.bukkit.command.TabCompleter completer) {
+        var command = plugin.getCommand(name);
+
+        if (command == null) {
+            plugin.getLogger().warning(
+                    "Command not found in plugin.yml: /" + name
+            );
+            return;
+        }
+
+        command.setExecutor(executor);
+
+        if (completer != null) command.setTabCompleter(completer);
+    }
+
+    private void runStep(String status, Runnable action, Runnable next) {
+        lobbyDisplayManager.addLoadConsoleLine(status);
+
+        try {
+            action.run();
+
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                player.playSound(player.getLocation(), Sound.BLOCK_STONE_BUTTON_CLICK_OFF, 0.25f, 1.2f);
+            }
+
+        } catch (Exception ex) {
+            loading = false;
+            lobbyDisplayManager.setLoadStatus(
+                    languageManager.get(
+                            "loading.error",
+                            "status",
+                            status
+                    ),
+                    0xFF3333
+            );
+            plugin.getLogger().log(
+                    java.util.logging.Level.SEVERE,
+                    "Error while loading MobArmyBattle: " + status,
+                    ex
+            );
+            return;
+        }
+
+        gameTasks.add(
+                plugin.getServer().getScheduler().runTaskLater(
+                        plugin,
+                        next,
+                        15L
+                )
+        );
+    }
+
+    private void finishLoading() {
+        loaded = true;
+        loading = false;
+        plugin.getGameStateManager().setLoaded(true);
+
+        lobbyDisplayManager.setLoadReady(getDisplayName());
+        lobbyDisplayManager.sendGameInfoHint(this);
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
+        }
+
+        Bukkit.getConsoleSender().sendMessage("");
+        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  MobArmyBattle - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
+        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                              loaded"                        + ConsoleColor.RESET);
+        Bukkit.getConsoleSender().sendMessage("");
     }
 
     @Override
@@ -358,16 +462,9 @@ public class MobArmyBattleGame implements ChallengeGame {
             arenaManager.shutdown();
         }
 
-        for (Listener listener : registeredListeners) {
-            HandlerList.unregisterAll(listener);
-        }
+        unregisterListeners();
 
-        registeredListeners.clear();
-
-        for (BukkitTask task : gameTasks) {
-            task.cancel();
-        }
-        gameTasks.clear();
+        cancelGameTasks();
 
         if (worldManager != null) worldManager.unloadWorlds();
 
@@ -377,6 +474,40 @@ public class MobArmyBattleGame implements ChallengeGame {
         plugin.getGameStateManager().setLoaded(false);
 
         lobbyDisplayManager.setLoadUnloaded(getDisplayName());
+    }
+
+    private void cancelGameTasks() {
+        for (BukkitTask task : gameTasks) {
+            task.cancel();
+        }
+        gameTasks.clear();
+    }
+
+    @Override
+    public boolean canUnload() {
+        return hasNoPlayers();
+    }
+
+    public void startPlayers(Collection<? extends Player> players) {
+
+        if (!loaded) return;
+
+        for (Player player : players) {
+
+            joinActiveGame(player);
+        }
+
+        gameTasks.add(
+                Bukkit.getScheduler().runTaskLater(
+                        plugin,
+                        () -> {
+                            if (worldManager != null) {
+                                worldManager.preloadTeamWorlds();
+                            }
+                        },
+                        80L
+                )
+        );
     }
 
     @Override
@@ -456,51 +587,72 @@ public class MobArmyBattleGame implements ChallengeGame {
         sendResumeHint(player);
     }
 
-    public String getDisplayVersion() {
-        try (var stream = plugin.getResource("plugin.yml")) {
-            if (stream == null) return "V????";
+    @Override
+    public void leavePlayer(Player player) {
 
-            var config = org.bukkit.configuration.file.YamlConfiguration
-                    .loadConfiguration(
-                            new java.io.InputStreamReader(
-                                    stream,
-                                    java.nio.charset.StandardCharsets.UTF_8
-                            )
-                    );
+        if (player != null
+                && isMobArmyPlayer(player)
+                && eventResume != null) {
 
-            return "V" + config.getString(
-                    "game-versions.mobarmybattle",
-                    "????"
-            );
-        } catch (java.io.IOException e) {
-            return "V????";
+            eventResume.savePlayerLastLocation(player);
+        }
+
+        if (scoreboardSwitcher != null) {
+            scoreboardSwitcher.removePlayer(player);
+        }
+
+        if (timerManager != null) {
+            timerManager.removeBossBarFor(player);
+        }
+
+        if (arenaManager != null) {
+            arenaManager.removePlayer(player);
         }
     }
 
-    private void sendResumeHint(Player player) {
+    @Override
+    public boolean hasNoPlayers() {
 
-        if (!eventResume.isEventStarted()
-                || !eventResume.isEventPaused()) {
-            return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (isMobArmyPlayer(player)) {
+                return false;
+            }
         }
 
-        Bukkit.getScheduler().runTaskLater(
-                plugin,
-                () -> {
+        return true;
+    }
 
-                    if (!player.isOnline()) {
-                        return;
-                    }
+    @Override
+    public boolean hasOtherPlayers(Player ignoredPlayer) {
 
-                    player.sendMessage(
-                            languageManager.getComponent(
-                                    "resume.paused-hint"
-                            )
-                    );
+        for (Player player : Bukkit.getOnlinePlayers()) {
 
-                },
-                60L
-        );
+            if (player.equals(ignoredPlayer)) {
+                continue;
+            }
+
+            if (isMobArmyPlayer(player)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean isMobArmyPlayer(Player player) {
+
+        if (player == null) {
+            return false;
+        }
+
+        String world = player.getWorld().getName();
+
+        return world.equalsIgnoreCase("world_mobarmy_lobby")
+                || world.equalsIgnoreCase("world_mobarmy_arena")
+                || world.equalsIgnoreCase("world_rot")
+                || world.equalsIgnoreCase("world_rot_nether")
+                || world.equalsIgnoreCase("world_blau")
+                || world.equalsIgnoreCase("world_blau_nether");
     }
 
     private void joinTeamWorld(Player player) {
@@ -587,185 +739,39 @@ public class MobArmyBattleGame implements ChallengeGame {
         );
     }
 
-    public boolean isMobArmyPlayer(Player player) {
+    private void sendResumeHint(Player player) {
 
-        if (player == null) {
-            return false;
+        if (!eventResume.isEventStarted()
+                || !eventResume.isEventPaused()) {
+            return;
         }
 
-        String world = player.getWorld().getName();
+        Bukkit.getScheduler().runTaskLater(
+                plugin,
+                () -> {
 
-        return world.equalsIgnoreCase("world_mobarmy_lobby")
-                || world.equalsIgnoreCase("world_mobarmy_arena")
-                || world.equalsIgnoreCase("world_rot")
-                || world.equalsIgnoreCase("world_rot_nether")
-                || world.equalsIgnoreCase("world_blau")
-                || world.equalsIgnoreCase("world_blau_nether");
-    }
-
-    @Override
-    public boolean hasNoPlayers() {
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (isMobArmyPlayer(player)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    @Override
-    public boolean hasOtherPlayers(Player ignoredPlayer) {
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-
-            if (player.equals(ignoredPlayer)) {
-                continue;
-            }
-
-            if (isMobArmyPlayer(player)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void scheduleArenaReload() {
-        gameTasks.add(
-                Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    try {
-                        arenaConfig.reload();
-                    } catch (Exception ex) {
-                        plugin.getLogger().log(
-                                java.util.logging.Level.SEVERE,
-                                "Failed to reload build protection.",
-                                ex
-                        );
+                    if (!player.isOnline()) {
+                        return;
                     }
-                }, 20L)
+
+                    player.sendMessage(
+                            languageManager.getComponent(
+                                    "resume.paused-hint"
+                            )
+                    );
+
+                },
+                60L
         );
-    }
-
-    private void registerCommand(String name, org.bukkit.command.CommandExecutor executor, org.bukkit.command.TabCompleter completer) {
-        var command = plugin.getCommand(name);
-
-        if (command == null) {
-            plugin.getLogger().warning(
-                    "Command not found in plugin.yml: /" + name
-            );
-            return;
-        }
-
-        command.setExecutor(executor);
-
-        if (completer != null) command.setTabCompleter(completer);
-    }
-
-    private void runStep(String status, Runnable action, Runnable next) {
-        lobbyDisplayManager.addLoadConsoleLine(status);
-
-        try {
-            action.run();
-
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                player.playSound(player.getLocation(), Sound.BLOCK_STONE_BUTTON_CLICK_OFF, 0.25f, 1.2f);
-            }
-
-        } catch (Exception ex) {
-            loading = false;
-            lobbyDisplayManager.setLoadStatus(
-                    languageManager.get(
-                            "loading.error",
-                            "status",
-                            status
-                    ),
-                    0xFF3333
-            );
-            plugin.getLogger().log(
-                    java.util.logging.Level.SEVERE,
-                    "Error while loading MobArmyBattle: " + status,
-                    ex
-            );
-            return;
-        }
-
-        gameTasks.add(
-                plugin.getServer().getScheduler().runTaskLater(
-                        plugin,
-                        next,
-                        15L
-                )
-        );
-    }
-
-    private void finishLoading() {
-        loaded = true;
-        loading = false;
-        plugin.getGameStateManager().setLoaded(true);
-
-        lobbyDisplayManager.setLoadReady(getDisplayName());
-        lobbyDisplayManager.sendGameInfoHint(this);
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
-        }
-
-        Bukkit.getConsoleSender().sendMessage("");
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  MobArmyBattle - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                              loaded"                        + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage("");
-    }
-
-    public void startPlayers(Collection<? extends Player> players) {
-
-        if (!loaded) return;
-
-        for (Player player : players) {
-
-            joinActiveGame(player);
-        }
-
-        gameTasks.add(
-                Bukkit.getScheduler().runTaskLater(
-                        plugin,
-                        () -> {
-                            if (worldManager != null) {
-                                worldManager.preloadTeamWorlds();
-                            }
-                        },
-                        80L
-                )
-        );
-    }
-
-    @Override
-    public void leavePlayer(Player player) {
-
-        if (player != null
-                && isMobArmyPlayer(player)
-                && eventResume != null) {
-
-            eventResume.savePlayerLastLocation(player);
-        }
-
-        if (scoreboardSwitcher != null) {
-            scoreboardSwitcher.removePlayer(player);
-        }
-
-        if (timerManager != null) {
-            timerManager.removeBossBarFor(player);
-        }
-
-        if (arenaManager != null) {
-            arenaManager.removePlayer(player);
-        }
     }
 
     @Override
     public GameWorldSettingsManager getWorldSettingsManager() {
         return worldSettingsManager;
+    }
+
+    public File getDataFolder() {
+        return new File(plugin.getDataFolder(), "games/mobarmybattle");
     }
 
     public ChallengeMain getPlugin() { return plugin; }
@@ -804,5 +810,4 @@ public class MobArmyBattleGame implements ChallengeGame {
     public ResetManager getResetManager() { return resetManager;}
     @SuppressWarnings("unused")
     public PlayerListener getPlayerJoinListener() { return playerListener; }
-
 }

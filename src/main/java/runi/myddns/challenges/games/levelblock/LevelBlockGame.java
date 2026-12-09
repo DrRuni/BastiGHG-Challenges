@@ -3,6 +3,7 @@ package runi.myddns.challenges.games.levelblock;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
@@ -13,6 +14,7 @@ import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.core.language.LanguageManager;
+import runi.myddns.challenges.games.levelblock.gui.GameSettingsGUI;
 import runi.myddns.challenges.games.levelblock.listeners.*;
 import runi.myddns.challenges.games.levelblock.managers.*;
 import runi.myddns.challenges.games.levelblock.commands.LevelBlockCommand;
@@ -26,7 +28,10 @@ import static runi.myddns.challenges.core.utils.DisplayColor.*;
 public class LevelBlockGame implements ChallengeGame {
 
     private final ChallengeMain plugin;
+    private final List<Listener> registeredListeners = new ArrayList<>();
+    private final List<BukkitTask> gameTasks = new ArrayList<>();
     private final GameWorldSettingsManager worldSettingsManager;
+
     private final LobbyDisplayManager lobbyDisplayManager;
     private final BorderManager borderManager;
     private MoveListener moveListener;
@@ -39,10 +44,10 @@ public class LevelBlockGame implements ChallengeGame {
     private final TimerManager timerManager;
     private PortalListener portalListener;
     private final LanguageManager languageManager;
+    private final GameSettingsGUI gameSettingsGUI;
 
-    private boolean loaded;
-    private boolean loading;
-    private final List<BukkitTask> gameTasks = new ArrayList<>();
+    private boolean loaded = false;
+    private boolean loading = false;
 
     public LevelBlockGame(ChallengeMain plugin) {
         this.plugin = plugin;
@@ -52,12 +57,9 @@ public class LevelBlockGame implements ChallengeGame {
         this.gameManager = new LevelBlockGameManager(this, borderManager);
         this.gameTimerManager = new GameTimerManager(plugin, getId());
         this.timerManager = new TimerManager(this, gameTimerManager);
-
+        this.gameSettingsGUI = new GameSettingsGUI(plugin, this);
         this.worldSettingsManager =
-                new GameWorldSettingsManager(
-                        plugin,
-                        getId(),
-                        List.of(
+                new GameWorldSettingsManager(plugin, getId(), List.of(
                                 GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName(),
                                 GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName(),
                                 GameWorldDefinition.LEVEL_BLOCK_END.worldName()
@@ -108,7 +110,7 @@ public class LevelBlockGame implements ChallengeGame {
 
     @Override
     public void openSettings(Player player) {
-        plugin.getWorldSettingsGUI().open(player);
+        gameSettingsGUI.open(player);
     }
 
     @Override
@@ -193,67 +195,11 @@ public class LevelBlockGame implements ChallengeGame {
 
                                                         () -> runStep(
                                                                 languageManager.get("loading.listeners"),
-                                                                () -> {
-
-                                                                    moveListener = new MoveListener(this);
-                                                                    portalListener = new PortalListener(this);
-                                                                    borderBlockListener = new BorderBlockListener(this);
-                                                                    playerListener = new PlayerListener(this);
-                                                                    respawnListener = new RespawnListener(this);
-
-                                                                    Bukkit.getPluginManager()
-                                                                            .registerEvents(
-                                                                                    moveListener,
-                                                                                    plugin
-                                                                            );
-
-                                                                    Bukkit.getPluginManager()
-                                                                            .registerEvents(
-                                                                                    portalListener,
-                                                                                    plugin
-                                                                            );
-
-                                                                    Bukkit.getPluginManager()
-                                                                            .registerEvents(
-                                                                                    borderBlockListener,
-                                                                                    plugin
-                                                                            );
-
-                                                                    Bukkit.getPluginManager()
-                                                                            .registerEvents(
-                                                                                    playerListener,
-                                                                                    plugin
-                                                                            );
-
-                                                                    Bukkit.getPluginManager()
-                                                                            .registerEvents(
-                                                                                    respawnListener,
-                                                                                    plugin
-                                                                            );
-                                                                },
+                                                                this::registerListeners,
 
                                                                 () -> runStep(
                                                                         languageManager.get("loading.commands"),
-                                                                        () -> {
-
-                                                                            levelBlockCommand =
-                                                                                    new LevelBlockCommand(this);
-
-                                                                            PluginCommand command =
-                                                                                    plugin.getCommand(
-                                                                                            "levelblock"
-                                                                                    );
-
-                                                                            if (command != null) {
-                                                                                command.setExecutor(
-                                                                                        levelBlockCommand
-                                                                                );
-
-                                                                                command.setTabCompleter(
-                                                                                        levelBlockCommand
-                                                                                );
-                                                                            }
-                                                                        },
+                                                                        this::registerCommands,
 
                                                                         () -> runStep(
                                                                                 languageManager.get("loading.border"),
@@ -267,77 +213,6 @@ public class LevelBlockGame implements ChallengeGame {
                                 )
                         )
                 )
-        );
-    }
-
-    @Override
-    public void shutdown() {
-        gameTimerManager.pause();
-        timerManager.stop();
-    }
-
-    @Override
-    public void unload() {
-        if (!loaded) return;
-
-        borderManager.stopRenderer();
-
-        if (moveListener != null) {
-            HandlerList.unregisterAll(moveListener);
-        }
-
-        if (portalListener != null) {
-            HandlerList.unregisterAll(portalListener);
-        }
-
-        if (borderBlockListener != null) {
-            HandlerList.unregisterAll(borderBlockListener);
-        }
-
-        if (playerListener != null) {
-            HandlerList.unregisterAll(playerListener);
-        }
-
-        if (respawnListener != null) {
-            HandlerList.unregisterAll(respawnListener);
-        }
-
-        for (BukkitTask task : gameTasks) {
-            task.cancel();
-        }
-
-        gameTasks.clear();
-
-        gameTimerManager.pause();
-        timerManager.stop();
-
-        moveListener = null;
-        portalListener = null;
-        borderBlockListener = null;
-        playerListener = null;
-        respawnListener = null;
-
-        PluginCommand command =
-                plugin.getCommand("levelblock");
-
-        if (command != null) {
-            command.setExecutor(null);
-            command.setTabCompleter(null);
-        }
-
-        levelBlockCommand = null;
-
-        loading = false;
-        loaded = false;
-
-        plugin.getGameStateManager()
-                .setStarted(false);
-
-        plugin.getGameStateManager()
-                .setLoaded(false);
-
-        lobbyDisplayManager.setLoadUnloaded(
-                getDisplayName()
         );
     }
 
@@ -374,6 +249,53 @@ public class LevelBlockGame implements ChallengeGame {
                         centerZ + z
                 ).load();
             }
+        }
+    }
+
+    private void registerListeners() {
+        moveListener = new MoveListener(this);
+        portalListener = new PortalListener(this);
+        borderBlockListener = new BorderBlockListener(this);
+        playerListener = new PlayerListener(this);
+        respawnListener = new RespawnListener(this);
+
+        registerListener(moveListener);
+        registerListener(portalListener);
+        registerListener(borderBlockListener);
+        registerListener(playerListener);
+        registerListener(respawnListener);
+        registerListener(gameSettingsGUI);
+    }
+
+    private void registerListener(Listener listener) {
+        Bukkit.getPluginManager().registerEvents(listener, plugin);
+        registeredListeners.add(listener);
+    }
+
+    private void unregisterListeners() {
+        for (Listener listener : registeredListeners) {
+            HandlerList.unregisterAll(listener);
+        }
+        registeredListeners.clear();
+    }
+
+    private void registerCommands() {
+        levelBlockCommand =
+                new LevelBlockCommand(this);
+
+        PluginCommand command =
+                plugin.getCommand(
+                        "levelblock"
+                );
+
+        if (command != null) {
+            command.setExecutor(
+                    levelBlockCommand
+            );
+
+            command.setTabCompleter(
+                    levelBlockCommand
+            );
         }
     }
 
@@ -466,6 +388,67 @@ public class LevelBlockGame implements ChallengeGame {
         Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  LevelBlock - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
         Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                          loaded" + ConsoleColor.RESET);
         Bukkit.getConsoleSender().sendMessage("");
+    }
+
+    @Override
+    public void shutdown() {
+        gameTimerManager.pause();
+        timerManager.stop();
+    }
+
+    @Override
+    public void unload() {
+        if (!loaded) return;
+
+        borderManager.stopRenderer();
+
+        unregisterListeners();
+
+        cancelGameTasks();
+
+        gameTimerManager.pause();
+        timerManager.stop();
+
+        moveListener = null;
+        portalListener = null;
+        borderBlockListener = null;
+        playerListener = null;
+        respawnListener = null;
+
+        PluginCommand command =
+                plugin.getCommand("levelblock");
+
+        if (command != null) {
+            command.setExecutor(null);
+            command.setTabCompleter(null);
+        }
+
+        levelBlockCommand = null;
+
+        loading = false;
+        loaded = false;
+
+        plugin.getGameStateManager()
+                .setStarted(false);
+
+        plugin.getGameStateManager()
+                .setLoaded(false);
+
+        lobbyDisplayManager.setLoadUnloaded(
+                getDisplayName()
+        );
+    }
+
+    private void cancelGameTasks() {
+        for (BukkitTask task : gameTasks) {
+            task.cancel();
+        }
+        gameTasks.clear();
+    }
+
+    @Override
+    public boolean canUnload() {
+        return hasNoPlayers();
     }
 
     @Override
@@ -586,20 +569,6 @@ public class LevelBlockGame implements ChallengeGame {
         );
     }
 
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private boolean hasPlayersInWorld(
-            GameWorldDefinition definition
-    ) {
-
-        World world =
-                Bukkit.getWorld(
-                        definition.worldName()
-                );
-
-        return world != null
-                && !world.getPlayers().isEmpty();
-    }
-
     @Override
     public boolean hasOtherPlayers(
             Player ignoredPlayer
@@ -617,6 +586,20 @@ public class LevelBlockGame implements ChallengeGame {
         }
 
         return false;
+    }
+
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+    private boolean hasPlayersInWorld(
+            GameWorldDefinition definition
+    ) {
+
+        World world =
+                Bukkit.getWorld(
+                        definition.worldName()
+                );
+
+        return world != null
+                && !world.getPlayers().isEmpty();
     }
 
     public boolean isLevelBlockPlayer(
@@ -689,30 +672,11 @@ public class LevelBlockGame implements ChallengeGame {
     }
 
     @Override
-    public boolean canUnload() {
-        return hasNoPlayers();
-    }
-
-    @Override
-    public GameWorldSettingsManager getWorldSettingsManager() {
-        return worldSettingsManager;
-    }
-    public ChallengeMain getPlugin() {
-        return plugin;
-    }
-    public BorderManager getBorderManager() {
-        return borderManager;
-    }
-    public LevelBlockGameManager getLevelBlockGameManager() {
-        return gameManager;
-    }
-    public GameTimerManager getTimerManager() {
-        return gameTimerManager;
-    }
-    public TimerManager getTimerDisplayManager() {
-        return timerManager;
-    }
-    public LanguageManager getLanguageManager() {
-        return languageManager;
-    }
+    public GameWorldSettingsManager getWorldSettingsManager() { return worldSettingsManager;}
+    public ChallengeMain getPlugin() { return plugin;}
+    public BorderManager getBorderManager() { return borderManager;}
+    public LevelBlockGameManager getLevelBlockGameManager() { return gameManager;}
+    public GameTimerManager getTimerManager() { return gameTimerManager;}
+    public TimerManager getTimerDisplayManager() { return timerManager;}
+    public LanguageManager getLanguageManager() { return languageManager;}
 }

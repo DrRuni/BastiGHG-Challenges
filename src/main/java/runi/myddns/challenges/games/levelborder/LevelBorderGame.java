@@ -16,6 +16,7 @@ import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.games.levelborder.commands.LevelBorderCommand;
 import runi.myddns.challenges.games.levelborder.commands.ScoreboardCommand;
+import runi.myddns.challenges.games.levelborder.gui.GameSettingsGUI;
 import runi.myddns.challenges.games.levelborder.listeners.PlayerListener;
 import runi.myddns.challenges.games.levelborder.listeners.PortalListener;
 import runi.myddns.challenges.games.levelborder.managers.*;
@@ -28,52 +29,32 @@ import java.util.List;
 public class LevelBorderGame implements ChallengeGame {
 
     private final ChallengeMain plugin;
-    private final GameWorldSettingsManager worldSettingsManager;
     private final List<Listener> registeredListeners = new ArrayList<>();
     private final List<BukkitTask> gameTasks = new ArrayList<>();
+    private final GameWorldSettingsManager worldSettingsManager;
+
     private final LanguageManager languageManager;
-    private boolean loaded = false;
     private FileConfiguration config;
-    private boolean loading = false;
     private BorderDataManager dataManager;
     private LevelBorderManager borderManager;
     private ScoreboardManager scoreboardManager;
     private TimerManager timerManager;
     private MobSpawnManager mobSpawnManager;
     private PlayerListener playerListener;
+    private final GameSettingsGUI gameSettingsGUI;
+
+    private boolean loaded = false;
+    private boolean loading = false;
 
     public LevelBorderGame(ChallengeMain plugin) {
         this.plugin = plugin;
         this.languageManager = plugin.getLanguageManager().forGroup(getId());
-
+        this.gameSettingsGUI = new GameSettingsGUI(plugin, this);
         this.worldSettingsManager =
                 new GameWorldSettingsManager(plugin, getId(), List.of(
                         GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName(),
                         GameWorldDefinition.LEVEL_BORDER_NETHER.worldName(),
                         GameWorldDefinition.LEVEL_BORDER_END.worldName()));
-    }
-
-    private void loadConfig() {
-        File configFile = new File(
-                plugin.getDataFolder(),
-                "games/levelborder/config.yml"
-        );
-
-        config = YamlConfiguration.loadConfiguration(configFile);
-    }
-
-    private void restoreDefaultGameData() {
-
-        boolean success = new PluginFileManager(plugin)
-                .resetFileToDefault("games/levelborder/gamedata.yml", false);
-
-        if (!success) {
-            throw new IllegalStateException(
-                    "LevelBorder gamedata.yml konnte nicht zurückgesetzt werden."
-            );
-        }
-
-        dataManager.reload();
     }
 
     @Override
@@ -108,7 +89,9 @@ public class LevelBorderGame implements ChallengeGame {
     }
 
     @Override
-    public boolean isLoading() {return loading;}
+    public boolean isLoading() {
+        return loading;
+    }
 
     @Override
     public boolean isLoaded() {
@@ -117,7 +100,7 @@ public class LevelBorderGame implements ChallengeGame {
 
     @Override
     public void openSettings(Player player) {
-        plugin.getWorldSettingsGUI().open(player);
+        gameSettingsGUI.open(player);
     }
 
     @Override
@@ -181,6 +164,15 @@ public class LevelBorderGame implements ChallengeGame {
         );
     }
 
+    private void loadConfig() {
+        File configFile = new File(
+                plugin.getDataFolder(),
+                "games/levelborder/config.yml"
+        );
+
+        config = YamlConfiguration.loadConfiguration(configFile);
+    }
+
     private void initializeManagers() {
         dataManager = new BorderDataManager(this);
         scoreboardManager = new ScoreboardManager(this, dataManager);
@@ -193,24 +185,19 @@ public class LevelBorderGame implements ChallengeGame {
         registerListener(new PortalListener(this, borderManager));
         playerListener = new PlayerListener(this, borderManager, scoreboardManager);
         registerListener(playerListener);
+        registerListener(gameSettingsGUI);
     }
 
-    private void finishLoading() {
-        loaded = true;
-        loading = false;
-        plugin.getGameStateManager().setLoaded(true);
+    private void registerListener(Listener listener) {
+        Bukkit.getPluginManager().registerEvents(listener, plugin);
+        registeredListeners.add(listener);
+    }
 
-        plugin.getLobbyDisplayManager().setLoadReady(getDisplayName());
-        plugin.getLobbyDisplayManager().sendGameInfoHint(this);
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
+    private void unregisterListeners() {
+        for (Listener listener : registeredListeners) {
+            HandlerList.unregisterAll(listener);
         }
-
-        Bukkit.getConsoleSender().sendMessage("");
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  LevelBorder - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                             loaded" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage("");
+        registeredListeners.clear();
     }
 
     private void registerCommands() {
@@ -238,72 +225,6 @@ public class LevelBorderGame implements ChallengeGame {
             lbscoreCmd.setExecutor(scoreboardCommand);
             lbscoreCmd.setTabCompleter(scoreboardCommand);
         }
-    }
-
-    private void registerListener(Listener listener) {
-        Bukkit.getPluginManager().registerEvents(listener, plugin);
-        registeredListeners.add(listener);
-    }
-
-    @Override
-    public void shutdown() {
-        if (timerManager != null) {
-            timerManager.stop();
-        }
-    }
-
-    @Override
-    public void unload() {
-        if (!loaded) return;
-
-        if (mobSpawnManager != null) mobSpawnManager.stop();
-        if (timerManager != null) timerManager.stop();
-
-        if (scoreboardManager != null) {
-            scoreboardManager.stopUpdater();
-            scoreboardManager.reset();
-        }
-
-        for (Listener listener : registeredListeners) HandlerList.unregisterAll(listener);
-        registeredListeners.clear();
-
-        for (BukkitTask task : gameTasks) {
-            task.cancel();
-        }
-        gameTasks.clear();
-
-        var levelBorderCmd = plugin.getCommand("levelborder");
-
-        if (levelBorderCmd != null) {
-            levelBorderCmd.setExecutor(null);
-            levelBorderCmd.setTabCompleter(null);
-        }
-
-        var lbscoreCmd = plugin.getCommand("lbscore");
-
-        if (lbscoreCmd != null) {
-            lbscoreCmd.setExecutor(null);
-            lbscoreCmd.setTabCompleter(null);
-        }
-
-        plugin.getGameWorldManager().unloadGameWorlds(getId(), true);
-
-        mobSpawnManager = null;
-        timerManager = null;
-        scoreboardManager = null;
-        borderManager = null;
-        dataManager = null;
-
-        loaded = false;
-        loading = false;
-
-        plugin.getGameStateManager().setLoaded(false);
-        plugin.getGameStateManager().setStarted(false);
-        plugin.getLobbyDisplayManager().setLoadUnloaded(getDisplayName());
-
-        plugin.getLogger().info(
-                "LevelBorder unloaded."
-        );
     }
 
     private void runStep(String status, Runnable action, Runnable next) {
@@ -342,6 +263,93 @@ public class LevelBorderGame implements ChallengeGame {
                         15L
                 )
         );
+    }
+
+    private void finishLoading() {
+        loaded = true;
+        loading = false;
+        plugin.getGameStateManager().setLoaded(true);
+
+        plugin.getLobbyDisplayManager().setLoadReady(getDisplayName());
+        plugin.getLobbyDisplayManager().sendGameInfoHint(this);
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
+        }
+
+        Bukkit.getConsoleSender().sendMessage("");
+        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  LevelBorder - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
+        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                             loaded" + ConsoleColor.RESET);
+        Bukkit.getConsoleSender().sendMessage("");
+    }
+
+    @Override
+    public void shutdown() {
+        if (timerManager != null) {
+            timerManager.stop();
+        }
+    }
+
+    @Override
+    public void unload() {
+        if (!loaded) return;
+
+        if (mobSpawnManager != null) mobSpawnManager.stop();
+        if (timerManager != null) timerManager.stop();
+
+        if (scoreboardManager != null) {
+            scoreboardManager.stopUpdater();
+            scoreboardManager.reset();
+        }
+
+        unregisterListeners();
+
+        cancelGameTasks();
+
+        var levelBorderCmd = plugin.getCommand("levelborder");
+
+        if (levelBorderCmd != null) {
+            levelBorderCmd.setExecutor(null);
+            levelBorderCmd.setTabCompleter(null);
+        }
+
+        var lbscoreCmd = plugin.getCommand("lbscore");
+
+        if (lbscoreCmd != null) {
+            lbscoreCmd.setExecutor(null);
+            lbscoreCmd.setTabCompleter(null);
+        }
+
+        plugin.getGameWorldManager().unloadGameWorlds(getId(), true);
+
+        mobSpawnManager = null;
+        timerManager = null;
+        scoreboardManager = null;
+        borderManager = null;
+        dataManager = null;
+
+        loaded = false;
+        loading = false;
+
+        plugin.getGameStateManager().setLoaded(false);
+        plugin.getGameStateManager().setStarted(false);
+        plugin.getLobbyDisplayManager().setLoadUnloaded(getDisplayName());
+
+        plugin.getLogger().info(
+                "LevelBorder unloaded."
+        );
+    }
+
+    private void cancelGameTasks() {
+        for (BukkitTask task : gameTasks) {
+            task.cancel();
+        }
+        gameTasks.clear();
+    }
+
+    @Override
+    public boolean canUnload() {
+        return hasNoPlayers();
     }
 
     @Override
@@ -415,22 +423,26 @@ public class LevelBorderGame implements ChallengeGame {
         return false;
     }
 
-    @Override
-    public boolean canUnload() {
-        return hasNoPlayers();
-    }
-
-    @Override
-    public GameWorldSettingsManager getWorldSettingsManager() {
-        return worldSettingsManager;
+    public boolean isLevelBorderPlayer(Player player) {
+        return plugin.getGameWorldManager().isGamePlayer(player, getId());
     }
 
     public boolean isLevelBorderWorld(World world) {
         return plugin.getGameWorldManager().isGameWorld(world, getId());
     }
 
-    public boolean isLevelBorderPlayer(Player player) {
-        return plugin.getGameWorldManager().isGamePlayer(player, getId());
+    private void restoreDefaultGameData() {
+
+        boolean success = new PluginFileManager(plugin)
+                .resetFileToDefault("games/levelborder/gamedata.yml", false);
+
+        if (!success) {
+            throw new IllegalStateException(
+                    "LevelBorder gamedata.yml konnte nicht zurückgesetzt werden."
+            );
+        }
+
+        dataManager.reload();
     }
 
     public void resetPlayerData() {
@@ -467,6 +479,11 @@ public class LevelBorderGame implements ChallengeGame {
         borderManager.resetBorder(null);
         timerManager.reset();
         restoreDefaultGameData();
+    }
+
+    @Override
+    public GameWorldSettingsManager getWorldSettingsManager() {
+        return worldSettingsManager;
     }
 
     public FileConfiguration getConfig() {return config;}
