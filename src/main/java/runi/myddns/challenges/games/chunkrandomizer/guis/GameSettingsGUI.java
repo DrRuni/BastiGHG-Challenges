@@ -1,4 +1,4 @@
-package runi.myddns.challenges.games.chunkrandomizer.gui;
+package runi.myddns.challenges.games.chunkrandomizer.guis;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
