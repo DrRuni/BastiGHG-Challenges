@@ -11,7 +11,17 @@ world-settings:
   daylight-cycle: true
   difficulty: normal
   world-time: 6000
+
 game-settings:
   difficulty: NORMAL
   progressive-difficulty: false
-  excluded-mobs: []
+
+  excluded-mobs:
+    easy:
+      - WITHER
+      - WARDEN
+
+    normal:
+      - ENDER_DRAGON
+
+    hard: []

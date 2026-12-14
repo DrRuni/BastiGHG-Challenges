@@ -29,5 +29,6 @@ mob:
 
 progress:
   completed-chunks: 0
+  completed-mobs: 0
 
 chunks: {}

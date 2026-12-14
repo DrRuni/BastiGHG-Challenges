@@ -1,16 +1,25 @@
 package runi.myddns.challenges.games.chunkrandomizer.managers;
 
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.games.chunkrandomizer.difficulty.EasyDifficulty;
+import runi.myddns.challenges.games.chunkrandomizer.difficulty.NormalDifficulty;
+import runi.myddns.challenges.games.chunkrandomizer.difficulty.HardDifficulty;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.logging.Level;
 
 public final class GameSettingsManager {
+
+    private static final String SETTINGS_PATH = "game-settings";
+    private static final String EXCLUSIONS_PATH =
+            SETTINGS_PATH + ".excluded-mobs";
 
     public enum Difficulty {
         EASY,
@@ -23,7 +32,9 @@ public final class GameSettingsManager {
 
     private Difficulty difficulty = Difficulty.NORMAL;
     private boolean progressiveEnabled = false;
-    private List<String> excludedMobs = new ArrayList<>();
+
+    private final Map<Difficulty, List<String>> excludedMobs =
+            new EnumMap<>(Difficulty.class);
 
     public GameSettingsManager(ChallengeMain plugin) {
 
@@ -33,6 +44,10 @@ public final class GameSettingsManager {
                 plugin.getDataFolder(),
                 "games/chunkrandomizer/gamesettings.yml"
         );
+
+        for (Difficulty value : Difficulty.values()) {
+            excludedMobs.put(value, getDefaultExclusions(value));
+        }
     }
 
     // ============================================================
@@ -45,11 +60,12 @@ public final class GameSettingsManager {
                 YamlConfiguration.loadConfiguration(file);
 
         String value = config.getString(
-                "game-settings.difficulty",
+                SETTINGS_PATH + ".difficulty",
                 "NORMAL"
         );
 
         try {
+
             difficulty = Difficulty.valueOf(
                     value.toUpperCase(Locale.ROOT)
             );
@@ -59,13 +75,55 @@ public final class GameSettingsManager {
         }
 
         progressiveEnabled = config.getBoolean(
-                "game-settings.progressive-difficulty",
+                SETTINGS_PATH + ".progressive-difficulty",
                 false
         );
 
-        excludedMobs = new ArrayList<>(
-                config.getStringList("game-settings.excluded-mobs")
-        );
+        loadExcludedMobs(config);
+    }
+
+    private void loadExcludedMobs(YamlConfiguration config) {
+
+        excludedMobs.clear();
+
+        // Alte gemeinsame Ausschlussliste berücksichtigen
+        List<String> legacyExclusions =
+                config.getStringList(EXCLUSIONS_PATH);
+
+        boolean updateRequired = false;
+
+        for (Difficulty value : Difficulty.values()) {
+
+            String path = getExclusionPath(value);
+
+            List<String> mobs;
+
+            if (config.isList(path)) {
+
+                mobs = new ArrayList<>(
+                        config.getStringList(path)
+                );
+
+            } else {
+
+                mobs = getDefaultExclusions(value);
+
+                for (String mob : legacyExclusions) {
+
+                    if (!mobs.contains(mob)) {
+                        mobs.add(mob);
+                    }
+                }
+
+                updateRequired = true;
+            }
+
+            excludedMobs.put(value, mobs);
+        }
+
+        if (updateRequired) {
+            save();
+        }
     }
 
     // ============================================================
@@ -84,19 +142,27 @@ public final class GameSettingsManager {
             }
 
             config.set(
-                    "game-settings.difficulty",
+                    SETTINGS_PATH + ".difficulty",
                     difficulty.name()
             );
 
             config.set(
-                    "game-settings.progressive-difficulty",
+                    SETTINGS_PATH + ".progressive-difficulty",
                     progressiveEnabled
             );
 
-            config.set(
-                    "game-settings.excluded-mobs",
-                    excludedMobs
-            );
+            // Alte Listenstruktur entfernen
+            if (config.isList(EXCLUSIONS_PATH)) {
+                config.set(EXCLUSIONS_PATH, null);
+            }
+
+            for (Difficulty value : Difficulty.values()) {
+
+                config.set(
+                        getExclusionPath(value),
+                        getExcludedMobs(value)
+                );
+            }
 
             config.save(file);
 
@@ -108,6 +174,36 @@ public final class GameSettingsManager {
                     ex
             );
         }
+    }
+
+    // ============================================================
+    // STANDARDWERTE
+    // ============================================================
+
+    private List<String> getDefaultExclusions(
+            Difficulty difficulty
+    ) {
+
+        List<EntityType> defaults = switch (difficulty) {
+
+            case EASY -> EasyDifficulty.DEFAULT_EXCLUSIONS;
+
+            case NORMAL -> NormalDifficulty.DEFAULT_EXCLUSIONS;
+
+            case HARD -> HardDifficulty.DEFAULT_EXCLUSIONS;
+        };
+
+        return new ArrayList<>(
+                defaults.stream()
+                        .map(EntityType::name)
+                        .toList()
+        );
+    }
+
+    private String getExclusionPath(Difficulty difficulty) {
+
+        return EXCLUSIONS_PATH + "."
+                + difficulty.name().toLowerCase(Locale.ROOT);
     }
 
     // ============================================================
@@ -123,7 +219,35 @@ public final class GameSettingsManager {
     }
 
     public List<String> getExcludedMobs() {
-        return List.copyOf(excludedMobs);
+
+        return getExcludedMobs(difficulty);
+    }
+
+    public List<String> getExcludedMobs(Difficulty difficulty) {
+
+        return List.copyOf(
+                excludedMobs.getOrDefault(
+                        difficulty,
+                        List.of()
+                )
+        );
+    }
+
+    public boolean isMobExcluded(EntityType type) {
+
+        return isMobExcluded(difficulty, type);
+    }
+
+    public boolean isMobExcluded(
+            Difficulty difficulty,
+            EntityType type
+    ) {
+
+        return getExcludedMobs(difficulty)
+                .stream()
+                .anyMatch(name ->
+                        name.equalsIgnoreCase(type.name())
+                );
     }
 
     // ============================================================
@@ -142,9 +266,54 @@ public final class GameSettingsManager {
         save();
     }
 
-    public void setExcludedMobs(List<String> excludedMobs) {
+    public void setExcludedMobs(List<String> mobs) {
 
-        this.excludedMobs = new ArrayList<>(excludedMobs);
+        setExcludedMobs(difficulty, mobs);
+    }
+
+    public void setExcludedMobs(
+            Difficulty difficulty,
+            List<String> mobs
+    ) {
+
+        excludedMobs.put(
+                difficulty,
+                new ArrayList<>(mobs)
+        );
+
+        save();
+    }
+
+    // ============================================================
+    // MOB-AUSSCHLÜSSE UMSCHALTEN
+    // ============================================================
+
+    public void toggleExcludedMob(EntityType type) {
+
+        toggleExcludedMob(difficulty, type);
+    }
+
+    public void toggleExcludedMob(
+            Difficulty difficulty,
+            EntityType type
+    ) {
+
+        List<String> mobs = excludedMobs.computeIfAbsent(
+                difficulty,
+                this::getDefaultExclusions
+        );
+
+        if (isMobExcluded(difficulty, type)) {
+
+            mobs.removeIf(name ->
+                    name.equalsIgnoreCase(type.name())
+            );
+
+        } else {
+
+            mobs.add(type.name());
+        }
+
         save();
     }
 }

@@ -18,22 +18,18 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataType;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.games.chunkrandomizer.difficulty.DifficultyManager;
+import runi.myddns.challenges.games.chunkrandomizer.difficulty.MobCategories;
 
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class MobManager implements Listener {
 
-    private static final EntityType[] EASY_MOBS = {
-            EntityType.SHEEP,
-            EntityType.COW,
-            EntityType.PIG,
-            EntityType.CHICKEN
-    };
-
     private final ChallengeMain plugin;
     private final StartManager startManager;
     private final DataManager dataManager;
+    private final DifficultyManager difficultyManager;
     private final Runnable onMobDefeated;
     private final NamespacedKey mobKey;
 
@@ -43,11 +39,13 @@ public class MobManager implements Listener {
             ChallengeMain plugin,
             StartManager startManager,
             DataManager dataManager,
+            DifficultyManager difficultyManager,
             Runnable onMobDefeated
     ) {
         this.plugin = plugin;
         this.startManager = startManager;
         this.dataManager = dataManager;
+        this.difficultyManager = difficultyManager;
         this.onMobDefeated = onMobDefeated;
         this.mobKey = new NamespacedKey(plugin, "chunkrandomizer_mob");
     }
@@ -84,9 +82,16 @@ public class MobManager implements Listener {
             return false;
         }
 
-        EntityType type = EASY_MOBS[
-                ThreadLocalRandom.current().nextInt(EASY_MOBS.length)
-                ];
+        EntityType type = difficultyManager.selectRandomMob();
+
+        if (type == null) {
+
+            plugin.getLogger().warning(
+                    "ChunkRandomizer: Kein zulässiger Challenge-Mob verfügbar!"
+            );
+
+            return false;
+        }
 
         return spawnInChunk(chunkLocation, type, preparedLocation);
     }
@@ -291,7 +296,8 @@ public class MobManager implements Listener {
         data.set("mob.uuid", "");
         data.set("mob.type", "");
 
-        dataManager.save();
+        // Fortschritt der Challenge erhöhen
+        dataManager.incrementCompletedMobs();
 
         plugin.getLogger().info(
                 "ChunkRandomizer: Challenge-Mob besiegt."
@@ -375,17 +381,10 @@ public class MobManager implements Listener {
             return false;
         }
 
-        // Nur zulässige Tierarten wiederherstellen
-        boolean allowed = false;
-
-        for (EntityType allowedType : EASY_MOBS) {
-            if (allowedType == type) {
-                allowed = true;
-                break;
-            }
+        // Nur gültige Challenge-Mobs wiederherstellen
+        if (!MobCategories.isValidMob(type)) {
+            return false;
         }
-
-        if (!allowed) return false;
 
         // Fehlendes Mob durch dieselbe Tierart ersetzen
         data.set("mob.active", false);

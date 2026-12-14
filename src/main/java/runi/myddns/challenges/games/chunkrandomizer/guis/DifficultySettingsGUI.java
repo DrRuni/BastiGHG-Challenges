@@ -168,7 +168,22 @@ public class DifficultySettingsGUI implements Listener {
 
             case MOB_SETTINGS_SLOT -> {
 
-                // TODO: Mob-Ausschluss-GUI öffnen
+                Sounds.playClick(player);
+
+                Bukkit.getScheduler().runTask(
+                        game.getPlugin(),
+                        () -> {
+
+                            if (player.isOnline()
+                                    && game.isLoaded()
+                                    && player.getOpenInventory()
+                                    .getTopInventory() == inventory) {
+
+                                game.getMobExclusionGUI().open(player);
+                            }
+                        }
+                );
+
                 return;
             }
 

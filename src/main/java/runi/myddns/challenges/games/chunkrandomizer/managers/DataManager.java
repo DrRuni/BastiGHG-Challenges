@@ -117,6 +117,32 @@ public class DataManager {
         save();
     }
 
+    // ============================================================
+    // MOB-FORTSCHRITT
+    // ============================================================
+
+    public int getCompletedMobs() {
+
+        if (data == null) return 0;
+
+        return Math.max(
+                0,
+                data.getInt("progress.completed-mobs", 0)
+        );
+    }
+
+    public void incrementCompletedMobs() {
+
+        if (data == null) return;
+
+        data.set(
+                "progress.completed-mobs",
+                getCompletedMobs() + 1
+        );
+
+        save();
+    }
+
     public void reset() {
 
         try (InputStream input =

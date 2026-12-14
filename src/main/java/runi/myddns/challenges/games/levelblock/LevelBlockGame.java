@@ -14,7 +14,7 @@ import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.core.language.LanguageManager;
-import runi.myddns.challenges.games.levelblock.gui.GameSettingsGUI;
+import runi.myddns.challenges.games.levelblock.guis.GameSettingsGUI;
 import runi.myddns.challenges.games.levelblock.listeners.*;
 import runi.myddns.challenges.games.levelblock.managers.*;
 import runi.myddns.challenges.games.levelblock.commands.LevelBlockCommand;
