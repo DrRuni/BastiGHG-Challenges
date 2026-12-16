@@ -590,9 +590,10 @@ public class ChunkRandomizerGame implements ChallengeGame {
             dataManager.saveOriginalBorder(borderManager);
             dataManager.saveGameStart(location);
             dataManager.saveBorder(location);
+            Location preparedSpawn = mobManager.prepareSpawnLocation(location);
             randomizerManager.processChunk(location);
 
-            if (!mobManager.spawnMob(location)) {
+            if (!mobManager.spawnMob(location, preparedSpawn)) {
 
                 borderManager.removeBorder();
 
@@ -665,9 +666,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
         borderManager.createBorder(location);
         dataManager.saveBorder(location);
+        Location preparedSpawn = mobManager.prepareSpawnLocation(location);
         randomizerManager.processChunk(location);
-
-        if (!mobManager.spawnMob(location)) {
+        if (!mobManager.spawnMob(location, preparedSpawn)) {
 
             borderManager.removeBorder();
 
