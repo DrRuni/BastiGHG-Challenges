@@ -14,8 +14,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.persistence.PersistentDataType;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.games.chunkrandomizer.difficulty.DifficultyManager;
@@ -269,7 +271,6 @@ public class MobManager implements Listener {
         return null;
     }
 
-
     // ============================================================
     // MOB-TOD
     // ============================================================
@@ -277,20 +278,36 @@ public class MobManager implements Listener {
     @EventHandler
     public void onMobDeath(EntityDeathEvent event) {
 
+        completeChallengeMob(event.getEntity());
+    }
+
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void onMobExplode(EntityExplodeEvent event) {
+
+        if (event.getEntityType() != EntityType.CREEPER) return;
+
+        if (event.getEntity() instanceof LivingEntity mob) {
+
+            completeChallengeMob(mob);
+        }
+    }
+
+    private void completeChallengeMob(LivingEntity mob) {
+
         if (!startManager.isStarted()) return;
         if (activeMobId == null) return;
 
-        LivingEntity mob = event.getEntity();
-
-        if (!mob.getUniqueId().equals(activeMobId)) {
-            return;
-        }
-
+        if (!mob.getUniqueId().equals(activeMobId)) return;
         if (!isChallengeMob(mob)) return;
 
-        activeMobId = null;
-
         FileConfiguration data = dataManager.getData();
+
+        if (data == null) return;
+
+        activeMobId = null;
 
         data.set("mob.active", false);
         data.set("mob.uuid", "");
@@ -300,11 +317,10 @@ public class MobManager implements Listener {
         dataManager.incrementCompletedMobs();
 
         plugin.getLogger().info(
-                "ChunkRandomizer: Challenge-Mob besiegt."
+                "ChunkRandomizer: Challenge-Mob erledigt."
         );
 
-        // Nur jetzt darf die Spielsteuerung
-        // die WorldBorder freigeben.
+        // WorldBorder freigeben
         onMobDefeated.run();
     }
 

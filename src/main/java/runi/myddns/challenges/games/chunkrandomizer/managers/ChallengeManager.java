@@ -116,6 +116,12 @@ public class ChallengeManager implements Listener {
         this.startManager = startManager;
         this.dataManager = dataManager;
         this.onNextChunk = onNextChunk;
+
+        plugin.getLogger().info(String.format(
+                "ChunkRandomizer: %d Blocktypen | Chance pro Blocktyp: %.4f %%",
+                BLOCK_TYPES.length,
+                100.0 / BLOCK_TYPES.length
+        ));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -177,8 +183,14 @@ public class ChallengeManager implements Listener {
         int chunkX = location.getBlockX() >> 4;
         int chunkZ = location.getBlockZ() >> 4;
 
+        // Bereits dauerhaft gespeicherte Chunks überspringen
+        if (dataManager.isChunkProcessed(world, chunkX, chunkZ)) {
+            return;
+        }
+
         String key = world.getUID() + ":" + chunkX + ":" + chunkZ;
 
+        // Doppelte Verarbeitung während der Laufzeit verhindern
         if (!processedChunks.add(key)) return;
 
         Chunk chunk = world.getChunkAt(chunkX, chunkZ);
@@ -233,6 +245,14 @@ public class ChallengeManager implements Listener {
             );
             return;
         }
+
+        // Erfolgreich randomisierten Chunk dauerhaft speichern
+        dataManager.saveProcessedChunk(
+                world,
+                chunkX,
+                chunkZ,
+                selected
+        );
 
         double millis = (System.nanoTime() - start) / 1_000_000.0;
 

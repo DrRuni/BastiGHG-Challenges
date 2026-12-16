@@ -1,10 +1,7 @@
 
 package runi.myddns.challenges.games.chunkrandomizer.managers;
 
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.WorldBorder;
+import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -141,6 +138,70 @@ public class DataManager {
         );
 
         save();
+    }
+
+    // ============================================================
+// CHUNK-FORTSCHRITT
+// ============================================================
+
+    public boolean isChunkProcessed(
+            World world,
+            int chunkX,
+            int chunkZ
+    ) {
+
+        if (data == null || world == null) return false;
+
+        return data.contains(
+                getChunkPath(world, chunkX, chunkZ)
+        );
+    }
+
+    public void saveProcessedChunk(
+            World world,
+            int chunkX,
+            int chunkZ,
+            Material material
+    ) {
+
+        if (data == null || world == null || material == null) return;
+
+        String path = getChunkPath(world, chunkX, chunkZ);
+
+        if (data.contains(path)) return;
+
+        data.set(path, material.name());
+
+        data.set(
+                "progress.completed-chunks",
+                getCompletedChunks() + 1
+        );
+
+        save();
+    }
+
+    public int getCompletedChunks() {
+
+        if (data == null) return 0;
+
+        return Math.max(
+                0,
+                data.getInt("progress.completed-chunks", 0)
+        );
+    }
+
+    private String getChunkPath(
+            World world,
+            int chunkX,
+            int chunkZ
+    ) {
+
+        return "chunks."
+                + world.getName()
+                + "."
+                + chunkX
+                + ":"
+                + chunkZ;
     }
 
     public void reset() {
