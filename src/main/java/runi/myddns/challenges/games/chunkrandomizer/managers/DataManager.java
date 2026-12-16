@@ -96,19 +96,22 @@ public class DataManager {
                 && data.getBoolean("game.event-started", false);
     }
 
-    public void saveBorder(World world) {
+    public void saveBorder(Location location) {
 
-        if (data == null || world == null) return;
+        if (data == null || location == null) return;
+
+        World world = location.getWorld();
+
+        if (world == null) return;
 
         WorldBorder border = world.getWorldBorder();
         Location center = border.getCenter();
 
         data.set("border.active", true);
         data.set("border.world", world.getName());
-
         data.set("border.center.x", center.getX());
+        data.set("border.center.y", location.getY());
         data.set("border.center.z", center.getZ());
-
         data.set("border.size", border.getSize());
 
         save();

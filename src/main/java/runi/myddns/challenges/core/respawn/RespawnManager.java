@@ -169,6 +169,9 @@ public final class RespawnManager implements Listener {
 
         double centerX = data.getDouble("border.center.x");
         double centerZ = data.getDouble("border.center.z");
+        double centerY = data.getDouble("border.center.y", Double.NaN
+
+        );
 
         if (worldName == null
                 || !data.contains("border.center.x")
@@ -201,7 +204,8 @@ public final class RespawnManager implements Listener {
             Location safeLocation = findSafeLocation(
                     world,
                     chunkX,
-                    chunkZ
+                    chunkZ,
+                    centerY
             );
 
             if (safeLocation != null) {
@@ -273,6 +277,122 @@ public final class RespawnManager implements Listener {
                     if (location != null) {
                         return location;
                     }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private Location findSafeLocation(
+            World world,
+            int chunkX,
+            int chunkZ,
+            double preferredY
+    ) {
+
+        // Kompatibilität mit älteren Spielständen
+        if (!Double.isFinite(preferredY)) {
+            return findSafeLocation(world, chunkX, chunkZ);
+        }
+
+        int minY = world.getMinHeight() + 1;
+        int maxY = world.getMaxHeight() - 2;
+
+        // Nicht auf dem Netherdach respawnen
+        if (world.getEnvironment() == World.Environment.NETHER) {
+            maxY = Math.min(maxY, 124);
+        }
+
+        int startY = Math.clamp(
+                (int) Math.floor(preferredY),
+                minY,
+                maxY
+        );
+
+        int maxOffset = Math.max(
+                startY - minY,
+                maxY - startY
+        );
+
+        // Zuerst auf der ursprünglichen Höhe suchen,
+        // danach schrittweise höher und tiefer
+        for (int offset = 0; offset <= maxOffset; offset++) {
+
+            int upperY = startY + offset;
+
+            if (upperY <= maxY) {
+
+                Location location = findSafeAtHeight(
+                        world, chunkX, chunkZ, upperY
+                );
+
+                if (location != null) return location;
+            }
+
+            int lowerY = startY - offset;
+
+            if (offset > 0 && lowerY >= minY) {
+
+                Location location = findSafeAtHeight(
+                        world, chunkX, chunkZ, lowerY
+                );
+
+                if (location != null) return location;
+            }
+        }
+
+        return null;
+    }
+
+    private Location findSafeAtHeight(
+            World world,
+            int chunkX,
+            int chunkZ,
+            int y
+    ) {
+
+        int minX = chunkX * 16;
+        int minZ = chunkZ * 16;
+
+        int centerX = minX + 8;
+        int centerZ = minZ + 8;
+
+        // Von der Chunk-Mitte nach außen suchen
+        for (int radius = 0; radius <= 8; radius++) {
+
+            for (int dx = -radius; dx <= radius; dx++) {
+
+                for (int dz = -radius; dz <= radius; dz++) {
+
+                    if (Math.max(Math.abs(dx), Math.abs(dz))
+                            != radius) {
+                        continue;
+                    }
+
+                    int x = centerX + dx;
+                    int z = centerZ + dz;
+
+                    // Innerhalb des Chunks bleiben
+                    if (x < minX || x > minX + 15
+                            || z < minZ || z > minZ + 15) {
+                        continue;
+                    }
+
+                    Block ground = world.getBlockAt(x, y - 1, z);
+                    Block feet = world.getBlockAt(x, y, z);
+                    Block head = world.getBlockAt(x, y + 1, z);
+
+                    if (!isSafeGround(ground)) continue;
+                    if (!feet.getType().isAir()) continue;
+                    if (!head.getType().isAir()) continue;
+
+                    return new Location(
+                            world,
+                            x + 0.5,
+                            y,
+                            z + 0.5
+                    );
                 }
             }
         }

@@ -63,7 +63,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.gameSettingsManager = new GameSettingsManager(plugin);
         this.difficultyManager = new DifficultyManager(gameSettingsManager, dataManager);
         this.mobExclusionGUI = new MobExclusionGUI(this);
-        this.borderManager.setBorderChangeListener(location -> {dataManager.savePortalAnchor(location);dataManager.saveBorder(location.getWorld());});
+        this.borderManager.setBorderChangeListener(location -> {dataManager.savePortalAnchor(location);dataManager.saveBorder(location);});
         this.mobManager = new MobManager(plugin, startManager, dataManager, difficultyManager, this::onChallengeMobDefeated);
         this.timerManager = new GameTimerManager(plugin, getId());
         this.timerDisplayManager = new TimerManager(plugin, timerManager, startManager);
@@ -589,7 +589,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
             dataManager.saveOriginalBorder(borderManager);
             dataManager.saveGameStart(location);
-            dataManager.saveBorder(location.getWorld());
+            dataManager.saveBorder(location);
             randomizerManager.processChunk(location);
 
             if (!mobManager.spawnMob(location)) {
@@ -664,7 +664,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         if (borderManager.isActive()) return;
 
         borderManager.createBorder(location);
-        dataManager.saveBorder(location.getWorld());
+        dataManager.saveBorder(location);
         randomizerManager.processChunk(location);
 
         if (!mobManager.spawnMob(location)) {
