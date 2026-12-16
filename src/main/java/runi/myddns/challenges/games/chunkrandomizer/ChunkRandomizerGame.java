@@ -664,13 +664,13 @@ public class ChunkRandomizerGame implements ChallengeGame {
         if (borderManager.isActive()) return;
 
         borderManager.createBorder(location);
+        dataManager.saveBorder(location.getWorld());
         randomizerManager.processChunk(location);
 
-        if (mobManager.spawnMob(location)) {
-            dataManager.saveBorder(location.getWorld());
+        if (!mobManager.spawnMob(location)) {
 
-        } else {
             borderManager.removeBorder();
+
             dataManager.getData().set("border.active", false);
             dataManager.save();
         }

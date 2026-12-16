@@ -19,6 +19,7 @@ import runi.myddns.challenges.core.player.PlayerGameDataManager;
 import runi.myddns.challenges.core.reset.GameResetManager;
 import runi.myddns.challenges.core.reset.ResetVoteCommand;
 import runi.myddns.challenges.core.player.VoteManager;
+import runi.myddns.challenges.core.respawn.RespawnManager;
 import runi.myddns.challenges.core.server.ServerIconManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.*;
@@ -145,6 +146,7 @@ public final class ChallengeMain extends JavaPlugin {
         getServer().getPluginManager().registerEvents(gameInfoGUI, this);
         getServer().getPluginManager().registerEvents(new ProtectedEntityCommandListener(), this);
         getServer().getPluginManager().registerEvents(new GamePortalListener(this), this);
+        getServer().getPluginManager().registerEvents(new RespawnManager(this), this);
     }
 
     private void createLobbyDisplay(LobbyButtonManager lobbyButtonManager) {

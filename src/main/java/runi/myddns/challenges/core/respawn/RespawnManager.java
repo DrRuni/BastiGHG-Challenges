@@ -1,0 +1,408 @@
+package runi.myddns.challenges.core.respawn;
+
+import com.destroystokyo.paper.event.player.PlayerSetSpawnEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.HeightMap;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
+import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
+
+public final class RespawnManager implements Listener {
+
+    private final ChallengeMain plugin;
+
+    public RespawnManager(ChallengeMain plugin) {
+        this.plugin = plugin;
+    }
+
+    // ============================================================
+    // RESPAWN VERWALTUNG
+    // ============================================================
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+
+        // Rückkehr aus dem End nicht beeinflussen
+        if (event.getRespawnReason()
+                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
+            return;
+        }
+
+        GameRespawnDefinition definition =
+                getDefinition(event.getPlayer().getWorld());
+
+        // Andere Games behalten ihre bisherige Respawn-Verwaltung
+        if (definition == null) return;
+
+        Location respawn = switch (definition.respawnMode()) {
+
+            case WORLD_SPAWN ->
+                    getWorldSpawn(definition);
+
+            case LAST_ACTIVE_CHUNK ->
+                    getLastActiveChunkRespawn(definition);
+        };
+
+        if (respawn != null) {
+            event.setRespawnLocation(respawn);
+        }
+    }
+
+    // ============================================================
+    // BETT- UND ANKER-RESPAWN
+    // ============================================================
+
+    @EventHandler(
+            priority = EventPriority.HIGHEST,
+            ignoreCancelled = true
+    )
+    public void onPlayerSetSpawn(PlayerSetSpawnEvent event) {
+
+        Location location = event.getLocation();
+
+        if (location == null) return;
+
+        GameRespawnDefinition definition =
+                getDefinition(location.getWorld());
+
+        if (definition == null) return;
+
+        switch (event.getCause()) {
+
+            case BED -> {
+
+                if (!definition.allowBedRespawn()) {
+                    event.setCancelled(true);
+                }
+            }
+
+            case RESPAWN_ANCHOR -> {
+
+                if (!definition.allowAnchorRespawn()) {
+                    event.setCancelled(true);
+                }
+            }
+
+            default -> {
+                // Andere Ursachen nicht beeinflussen
+            }
+        }
+    }
+
+    // ============================================================
+    // GAME ERMITTELN
+    // ============================================================
+
+    private GameRespawnDefinition getDefinition(World world) {
+
+        if (world == null) return null;
+
+        for (GameWorldDefinition worldDefinition
+                : GameWorldDefinition.ALL) {
+
+            if (worldDefinition.worldName()
+                    .equalsIgnoreCase(world.getName())) {
+
+                return GameRespawnDefinition.getDefinition(
+                        worldDefinition.gameId()
+                );
+            }
+        }
+
+        return null;
+    }
+
+    // ============================================================
+    // WELT-SPAWN
+    // ============================================================
+
+    private Location getWorldSpawn(
+            GameRespawnDefinition definition
+    ) {
+
+        World world = Bukkit.getWorld(
+                definition.fallbackWorld().worldName()
+        );
+
+        return world == null
+                ? null
+                : world.getSpawnLocation();
+    }
+
+    // ============================================================
+    // LETZTER AKTIVIERTER CHUNK
+    // ============================================================
+
+    private Location getLastActiveChunkRespawn(
+            GameRespawnDefinition definition
+    ) {
+
+        var game = plugin.getGameManager()
+                .getGame(definition.gameId());
+
+        if (!(game instanceof ChunkRandomizerGame cr)) {
+            return getWorldSpawn(definition);
+        }
+
+        if (!cr.isLoaded()) {
+            return getWorldSpawn(definition);
+        }
+
+        var dataManager = cr.getDataManager();
+        var data = dataManager.getData();
+
+        // Challenge noch nicht gestartet
+        if (data == null || !dataManager.isStarted()) {
+            return getWorldSpawn(definition);
+        }
+
+        // Zuletzt aktivierter Border-Chunk
+        String worldName = data.getString("border.world");
+
+        double centerX = data.getDouble("border.center.x");
+        double centerZ = data.getDouble("border.center.z");
+
+        if (worldName == null
+                || !data.contains("border.center.x")
+                || !data.contains("border.center.z")) {
+
+            return getWorldSpawn(definition);
+        }
+
+        World world = Bukkit.getWorld(worldName);
+
+        if (world == null
+                || !plugin.getGameWorldManager().isGameWorld(
+                world,
+                definition.gameId()
+        )) {
+
+            return getWorldSpawn(definition);
+        }
+
+        int chunkX = Math.floorDiv(
+                (int) Math.floor(centerX), 16
+        );
+
+        int chunkZ = Math.floorDiv(
+                (int) Math.floor(centerZ), 16
+        );
+
+        if (definition.findSafeLocation()) {
+
+            Location safeLocation = findSafeLocation(
+                    world,
+                    chunkX,
+                    chunkZ
+            );
+
+            if (safeLocation != null) {
+                return safeLocation;
+            }
+
+            // Notfalllösung innerhalb des Chunks
+            return createEmergencySpawn(
+                    world,
+                    chunkX,
+                    chunkZ
+            );
+        }
+
+        int x = chunkX * 16 + 8;
+        int z = chunkZ * 16 + 8;
+
+        return new Location(
+                world,
+                x + 0.5,
+                world.getHighestBlockYAt(x, z) + 1,
+                z + 0.5
+        );
+    }
+
+    // ============================================================
+    // SICHERE POSITION IM CHUNK SUCHEN
+    // ============================================================
+
+    private Location findSafeLocation(
+            World world,
+            int chunkX,
+            int chunkZ
+    ) {
+
+        int centerX = chunkX * 16 + 8;
+        int centerZ = chunkZ * 16 + 8;
+
+        int minX = chunkX * 16;
+        int minZ = chunkZ * 16;
+
+        // Zuerst die Mitte, danach die umliegenden Blöcke
+        for (int radius = 0; radius <= 8; radius++) {
+
+            for (int dx = -radius; dx <= radius; dx++) {
+
+                for (int dz = -radius; dz <= radius; dz++) {
+
+                    if (Math.max(Math.abs(dx), Math.abs(dz))
+                            != radius) {
+                        continue;
+                    }
+
+                    int x = centerX + dx;
+                    int z = centerZ + dz;
+
+                    // Niemals außerhalb des Chunks suchen
+                    if (x < minX || x > minX + 15
+                            || z < minZ || z > minZ + 15) {
+                        continue;
+                    }
+
+                    Location location = findSafeColumn(
+                            world,
+                            x,
+                            z
+                    );
+
+                    if (location != null) {
+                        return location;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // ============================================================
+    // SICHERE HÖHE ERMITTELN
+    // ============================================================
+
+    private Location findSafeColumn(
+            World world,
+            int x,
+            int z
+    ) {
+
+        int highestY;
+
+        if (world.getEnvironment() == World.Environment.NETHER) {
+
+            // Unterhalb des Netherdachs bleiben
+            highestY = Math.min(
+                    123,
+                    world.getMaxHeight() - 3
+            );
+
+        } else {
+
+            highestY = Math.min(
+                    world.getHighestBlockYAt(
+                            x, z, HeightMap.WORLD_SURFACE
+                    ),
+                    world.getMaxHeight() - 3
+            );
+        }
+
+        for (int y = highestY;
+             y >= world.getMinHeight();
+             y--) {
+
+            Block ground = world.getBlockAt(x, y, z);
+            Block feet = ground.getRelative(0, 1, 0);
+            Block head = ground.getRelative(0, 2, 0);
+
+            if (!isSafeGround(ground)) continue;
+
+            if (!feet.getType().isAir()) continue;
+            if (!head.getType().isAir()) continue;
+
+            return new Location(
+                    world,
+                    x + 0.5,
+                    y + 1.0,
+                    z + 0.5
+            );
+        }
+
+        return null;
+    }
+
+    private boolean isSafeGround(Block block) {
+
+        Material material = block.getType();
+
+        if (!material.isSolid() || block.isPassable()) {
+            return false;
+        }
+
+        return switch (material) {
+
+            case MAGMA_BLOCK,
+                 CACTUS,
+                 CAMPFIRE,
+                 SOUL_CAMPFIRE,
+                 POWDER_SNOW,
+                 BEDROCK -> false;
+
+            default -> true;
+        };
+    }
+
+    // ============================================================
+    // NOTFALL-RESPAWN
+    // ============================================================
+
+    private Location createEmergencySpawn(
+            World world,
+            int chunkX,
+            int chunkZ
+    ) {
+
+        int x = chunkX * 16 + 8;
+        int z = chunkZ * 16 + 8;
+
+        int y = world.getEnvironment()
+                == World.Environment.NETHER
+                ? 64
+                : Math.max(
+                64,
+                world.getHighestBlockYAt(x, z) + 1
+        );
+
+        y = Math.clamp(
+                y,
+                world.getMinHeight() + 1,
+                world.getMaxHeight() - 3
+        );
+
+        world.getBlockAt(x, y - 1, z)
+                .setType(Material.STONE, false);
+
+        world.getBlockAt(x, y, z)
+                .setType(Material.AIR, false);
+
+        world.getBlockAt(x, y + 1, z)
+                .setType(Material.AIR, false);
+
+        plugin.getLogger().warning(
+                "RespawnManager: Notfall-Spawn erstellt in "
+                        + world.getName()
+                        + " | Chunk: "
+                        + chunkX + ", " + chunkZ
+        );
+
+        return new Location(
+                world,
+                x + 0.5,
+                y,
+                z + 0.5
+        );
+    }
+}

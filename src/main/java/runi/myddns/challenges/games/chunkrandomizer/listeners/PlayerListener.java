@@ -4,14 +4,10 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerRespawnEvent;
-import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
 
 import java.time.Duration;
@@ -73,35 +69,6 @@ public class PlayerListener implements Listener {
                 },
                 40L
         );
-    }
-
-    @EventHandler
-    public void onRespawn(PlayerRespawnEvent event) {
-
-        if (event.getRespawnReason()
-                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
-            return;
-        }
-
-        Player player = event.getPlayer();
-
-        if (!isGamePlayer(player)) return;
-
-        Location vanillaRespawn = event.getRespawnLocation();
-
-        if (vanillaRespawn.getWorld() != null
-                && isGameWorld(vanillaRespawn.getWorld())
-                && (event.isBedSpawn() || event.isAnchorSpawn())) {
-            return;
-        }
-
-        World world = Bukkit.getWorld(
-                GameWorldDefinition.CHUNK_RANDOMIZER_OVERWORLD.worldName()
-        );
-
-        if (world == null) return;
-
-        event.setRespawnLocation(world.getSpawnLocation());
     }
 
     private boolean isGamePlayer(Player player) {
