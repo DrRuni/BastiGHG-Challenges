@@ -261,21 +261,39 @@ public class MobManager implements Listener {
     }
 
     private Location findSurfaceSpawn(
-            World world, int x, int z, boolean excludeTrees
+            World world,
+            int x,
+            int z,
+            boolean excludeTrees
     ) {
-        int highestY = Math.min(
-                world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE),
-                world.getMaxHeight() - 4
+
+        int y = world.getHighestBlockYAt(
+                x, z, HeightMap.WORLD_SURFACE
         );
 
-        for (int y = highestY; y >= world.getMinHeight(); y--) {
-            Block ground = world.getBlockAt(x, y, z);
-            if (!isValidSpawnGround(ground, excludeTrees)) continue;
-
-            Location spawn = new Location(world, x + 0.5, y + 1.0, z + 0.5);
-            if (hasSpawnSpace(spawn)) return spawn;
+        if (y < world.getMinHeight()
+                || y + 3 >= world.getMaxHeight()) {
+            return null;
         }
-        return null;
+
+        Block ground = world.getBlockAt(x, y, z);
+
+        if (!isValidSpawnGround(ground, excludeTrees)) {
+            return null;
+        }
+
+        Location spawn = new Location(
+                world,
+                x + 0.5,
+                y + 1.0,
+                z + 0.5
+        );
+
+        if (!hasSpawnSpace(spawn)) {
+            return null;
+        }
+
+        return spawn;
     }
 
     private Location findNetherSpawn(
