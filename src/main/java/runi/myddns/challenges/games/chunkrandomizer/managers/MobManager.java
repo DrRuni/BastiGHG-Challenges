@@ -173,7 +173,6 @@ public class MobManager implements Listener {
             return false;
         }
 
-        // Dauerhaft als Challenge-Mob kennzeichnen
         mob.getPersistentDataContainer().set(
                 mobKey,
                 PersistentDataType.BYTE,
@@ -217,7 +216,6 @@ public class MobManager implements Listener {
     // SICHERE OBERFLÄCHE FINDEN
     // ============================================================
 
-
     private Location findSpawnLocation(
             World world,
             int chunkX,
@@ -228,7 +226,6 @@ public class MobManager implements Listener {
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
 
-        // Zufälliger Startpunkt, aber jede Position genau einmal prüfen
         int start = random.nextInt(196);
 
         for (int attempt = 0; attempt < 196; attempt++) {
