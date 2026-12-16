@@ -165,6 +165,7 @@ public class MobManager implements Listener {
             return false;
         }
 
+        spawnLocation = adjustFlyingMobSpawn(spawnLocation, type);
         Entity entity = world.spawnEntity(spawnLocation, type);
 
         if (!(entity instanceof LivingEntity mob)) {
@@ -538,8 +539,53 @@ public class MobManager implements Listener {
     }
 
     // ============================================================
-    // HELFER
-    // ============================================================
+// HELFER
+// ============================================================
+
+    private int getFlyingMobSpawnOffset(EntityType type) {
+
+        return switch (type) {
+
+            case BAT,
+                 BEE,
+                 ALLAY,
+                 VEX,
+                 BLAZE -> 6;
+
+            case PHANTOM -> 8;
+
+            case GHAST,
+                 HAPPY_GHAST -> 10;
+
+            case ENDER_DRAGON -> 15;
+
+            default -> 0;
+        };
+    }
+
+    private Location adjustFlyingMobSpawn(
+            Location location,
+            EntityType type
+    ) {
+
+        int offset = getFlyingMobSpawnOffset(type);
+
+        if (offset == 0) return location;
+
+        // Gewünschte Höhe prüfen und bei Bedarf reduzieren
+        for (int height = offset; height > 0; height--) {
+
+            Location candidate = location.clone()
+                    .add(0, height, 0);
+
+            if (hasSpawnSpace(candidate)) {
+                return candidate;
+            }
+        }
+
+        // Ursprüngliche Position verwenden
+        return location;
+    }
 
     private boolean isChallengeMob(LivingEntity mob) {
 
