@@ -7,9 +7,6 @@ filemanagement:
 game:
   event-started: false
   world: ""
-  start-chunk:
-    x: 0
-    z: 0
 
 border:
   active: false
