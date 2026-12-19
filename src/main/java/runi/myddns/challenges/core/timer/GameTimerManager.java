@@ -7,26 +7,50 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 
 public class GameTimerManager {
 
     private final JavaPlugin plugin;
     private final String gameId;
+    private final Supplier<FileConfiguration> sharedData;
+    private final Runnable saveData;
+    private int elapsed;
 
     private File file;
     private long seconds;
     private BukkitTask task;
 
+    public GameTimerManager(JavaPlugin plugin, String gameId) {
+        this(plugin, gameId, null, null);
+    }
+
     public GameTimerManager(
             JavaPlugin plugin,
-            String gameId
+            String gameId,
+            Supplier<FileConfiguration> sharedData,
+            Runnable saveData
     ) {
+        if ((sharedData == null) != (saveData == null)) {
+            throw new IllegalArgumentException(
+                    "Datenquelle und Speicherfunktion nur gemeinsam angeben"
+            );
+        }
+
         this.plugin = plugin;
         this.gameId = gameId;
+        this.sharedData = sharedData;
+        this.saveData = saveData;
     }
 
     public void load() {
+        if (sharedData != null) {
+            seconds = sharedData.get().getLong("timer.seconds", 0L);
+            elapsed = 0;
+            return;
+        }
+
         file = new File(
                 plugin.getDataFolder(),
                 "games/" + gameId + "/gamedata.yml"
@@ -42,6 +66,16 @@ public class GameTimerManager {
     }
 
     public void save() {
+        if (sharedData != null) {
+            FileConfiguration data = sharedData.get();
+
+            if (data == null) return;
+
+            data.set("timer.seconds", seconds);
+            saveData.run();
+            return;
+        }
+
         if (file == null) return;
 
         FileConfiguration config =
@@ -70,10 +104,24 @@ public class GameTimerManager {
                 .getScheduler()
                 .runTaskTimer(
                         plugin,
-                        () -> seconds++,
+                        this::tick,
                         20L,
                         20L
                 );
+    }
+
+    private void tick() {
+
+        seconds++;
+
+        if (sharedData == null) return;
+
+        sharedData.get().set("timer.seconds", seconds);
+
+        if (++elapsed >= 60) {
+            elapsed = 0;
+            save();
+        }
     }
 
     public void pause() {
@@ -87,6 +135,7 @@ public class GameTimerManager {
 
     public void reset() {
         pause();
+        elapsed = 0;
         seconds = 0L;
         save();
     }

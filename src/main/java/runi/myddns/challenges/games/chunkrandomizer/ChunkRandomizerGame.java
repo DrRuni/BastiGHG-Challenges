@@ -1,5 +1,6 @@
 package runi.myddns.challenges.games.chunkrandomizer;
 
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -8,6 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.game.ChallengeGame;
+import runi.myddns.challenges.core.timer.GameTimerDisplay;
 import runi.myddns.challenges.core.timer.GameTimerManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
@@ -38,7 +40,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
     private final ChallengeManager randomizerManager;
     private final DataManager dataManager;
     private final GameTimerManager timerManager;
-    private final TimerManager timerDisplayManager;
+    private final GameTimerDisplay timerDisplayManager;
     private final MobManager mobManager;
     private PlayerListener playerListener;
     private PortalListener portalListener;
@@ -63,8 +65,12 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.difficultyManager = new DifficultyManager(gameSettingsManager, dataManager);
         this.mobExclusionGUI = new MobExclusionGUI(this);
         this.mobManager = new MobManager(plugin, startManager, dataManager, difficultyManager, this::onChallengeMobDefeated);
-        this.timerManager = new GameTimerManager(plugin, getId());
-        this.timerDisplayManager = new TimerManager(plugin, timerManager, startManager);
+        this.timerManager = new GameTimerManager(plugin, getId(), dataManager::getData, dataManager::save);
+        this.timerDisplayManager = new GameTimerDisplay(plugin, timerManager, getId(), startManager::isStarted,
+                TextColor.color(0xFFD700),
+                TextColor.color(0xFFAA00),
+                TextColor.color(0xFF4500)
+        );
         this.randomizerManager = new ChallengeManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
         this.difficultySettingsGUI = new DifficultySettingsGUI(this);
         this.gameSettingsGUI = new GameSettingsGUI(this);
@@ -398,7 +404,6 @@ public class ChunkRandomizerGame implements ChallengeGame {
     @Override
     public void shutdown() {
         timerDisplayManager.stop();
-        dataManager.save();
         timerManager.pause();
         startManager.stop();
         mobManager.shutdown();
@@ -503,6 +508,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
     @Override
     public void leavePlayer(Player player) {
+        timerDisplayManager.clear(player);
     }
 
     @Override

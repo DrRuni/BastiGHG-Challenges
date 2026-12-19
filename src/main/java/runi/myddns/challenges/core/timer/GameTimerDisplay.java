@@ -1,5 +1,4 @@
-
-package runi.myddns.challenges.games.chunkrandomizer.managers;
+package runi.myddns.challenges.core.timer;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -8,30 +7,28 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
-import runi.myddns.challenges.core.timer.GameTimerManager;
 
-public class TimerManager {
+import java.util.function.BooleanSupplier;
+
+public final class GameTimerDisplay {
 
     private final ChallengeMain plugin;
     private final GameTimerManager timerManager;
-    private final StartManager startManager;
-
+    private final String gameId;
+    private final BooleanSupplier started;
+    private final TextColor[] colors;
     private BukkitTask task;
-    private float gradientTick = 0f;
+    private float gradientTick;
 
-    public TimerManager(
-            ChallengeMain plugin,
-            GameTimerManager timerManager,
-            StartManager startManager
-    ) {
+    public GameTimerDisplay(ChallengeMain plugin, GameTimerManager timerManager,
+                            String gameId, BooleanSupplier started, TextColor... colors) {
+        if (colors.length < 2) throw new IllegalArgumentException("Mindestens zwei Farben");
         this.plugin = plugin;
         this.timerManager = timerManager;
-        this.startManager = startManager;
+        this.gameId = gameId;
+        this.started = started;
+        this.colors = colors.clone();
     }
-
-    // ============================================================
-    // START
-    // ============================================================
 
     public void start() {
         if (task != null) return;
@@ -44,16 +41,16 @@ public class TimerManager {
                             timerManager.getFormattedTime()
                     );
 
-                    gradientTick += 0.08f;
+                    gradientTick = (gradientTick + 0.08f) % colors.length;
 
                     for (Player player : Bukkit.getOnlinePlayers()) {
 
                         if (!plugin.getGameWorldManager()
-                                .isGamePlayer(player, "chunkrandomizer")) {
+                                .isGamePlayer(player, gameId)) {
                             continue;
                         }
 
-                        if (!startManager.isStarted()) {
+                        if (!started.getAsBoolean()) {
                             clear(player);
                             continue;
                         }
@@ -72,17 +69,11 @@ public class TimerManager {
 
     private Component animatedGradient(String text) {
 
-        TextColor[] colors = {
-                TextColor.color(0xFFD700), // Gold
-                TextColor.color(0xFFAA00), // Orange
-                TextColor.color(0xFF4500)  // Rot-Orange
-        };
-
         TextComponent.Builder builder = Component.text();
 
         for (int i = 0; i < text.length(); i++) {
 
-            float position = (i * 0.12f + gradientTick) % 3f;
+            float position = (i * 0.12f + gradientTick) % colors.length;
 
             int first = (int) position;
             int second = (first + 1) % colors.length;
@@ -148,7 +139,7 @@ public class TimerManager {
         for (Player player : Bukkit.getOnlinePlayers()) {
 
             if (!plugin.getGameWorldManager()
-                    .isGamePlayer(player, "chunkrandomizer")) {
+                    .isGamePlayer(player, gameId)) {
                 continue;
             }
 
@@ -156,4 +147,5 @@ public class TimerManager {
         }
     }
 }
+
 
