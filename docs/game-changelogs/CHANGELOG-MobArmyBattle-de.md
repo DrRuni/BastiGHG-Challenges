@@ -1,5 +1,13 @@
 # MobArmyBattle Changelog
 
+## [1.7.5] - Fehlerbehebungsupdate
+
+### Behoben
+- Veraltete Arena-Weltreferenzen nach der Neugenerierung der Welten behoben.
+- Arena-Spawnpositionen werden nach einem vollständigen Welt-Reset korrekt neu geladen, sodass Mob-Wellen wieder normal starten können.
+
+---
+
 ## [1.7.4] - Update-Release
 
 ### Geändert

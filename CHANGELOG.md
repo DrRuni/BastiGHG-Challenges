@@ -9,6 +9,22 @@
 
 ---
 
+## [1.1.3] - Compatibility Update
+
+### Included Games
+- ⚔️ **MobArmyBattle v1.7.5**
+- 🌍 **LevelBorder v1.2.3**
+- 🧩 **LevelBlock v1.0.0 Stable**
+- 🎲 **ChunkRandomizer v0.8.2 Beta**
+
+### Changed
+- Updated compatibility to Paper/Minecraft 26.4.1
+
+### Fixed
+- **MobArmyBattle:** Fixed outdated arena world references after a complete world reset, which prevented mob waves from starting.
+
+---
+
 ## [1.1.2] - Update Release
 
 ### Included Games

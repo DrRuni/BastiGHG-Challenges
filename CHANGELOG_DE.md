@@ -9,6 +9,22 @@
 
 ---
 
+## [1.1.3] - Kompatibilitätsupdate
+
+### Enthaltene Spiele
+- ⚔️ **MobArmyBattle v1.7.5**
+- 🌍 **LevelBorder v1.2.3**
+- 🧩 **LevelBlock v1.0.0 Stable**
+- 🎲 **ChunkRandomizer v0.8.2 Beta**
+
+### Geändert
+- Kompatibilität auf Paper/Minecraft 26.4.1 aktualisiert
+
+### Behoben
+- **MobArmyBattle:** Veraltete Weltreferenzen nach einem vollständigen Welt-Reset behoben, die den Start der Mob-Wellen verhinderten.
+
+---
+
 ## [1.1.2] - Update-Release
 
 ### Enthaltene Challenges
