@@ -53,12 +53,12 @@ public class PlayerListener implements Listener {
                             1.2f
                     );
 
-                    Component title = language.getComponent("player-listener.welcome.name")
-                            .color(TextColor.color(0xFF8800));
+                    Component titleImage =
+                            Component.text("\uE034");
 
                     player.showTitle(
                             Title.title(
-                                    title,
+                                    titleImage,
                                     Component.empty(),
                                     Title.Times.times(
                                             Duration.ofMillis(1000),

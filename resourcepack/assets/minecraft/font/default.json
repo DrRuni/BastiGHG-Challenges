@@ -112,6 +112,13 @@
       "ascent": 14,
       "height": 18,
       "chars": ["\uE033"]
+    },
+    {
+      "type": "bitmap",
+      "file": "bastighg_challenges:font/chunkrandomizer_title.png",
+      "ascent": 14,
+      "height": 18,
+      "chars": ["\uE034"]
     }
   ]
 }
