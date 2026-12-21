@@ -570,6 +570,14 @@ public class ChunkRandomizerGame implements ChallengeGame {
     }
 
     public void resetGameData() {
+        resetGameData(true);
+    }
+
+    public void resetGameDataKeepingChunks() {
+        resetGameData(false);
+    }
+
+    private void resetGameData(boolean resetChunks) {
 
         timerDisplayManager.stop();
         timerManager.pause();
@@ -589,11 +597,17 @@ public class ChunkRandomizerGame implements ChallengeGame {
         mobManager.reset();
         startManager.stop();
         randomizerManager.reset();
-        dataManager.reset();
+        if (resetChunks) {
+            dataManager.reset();
+        } else {
+            dataManager.resetProgress();
+        }
         plugin.getPlayerGameDataManager().resetGamePlayerData(getId());
         timerManager.load();
         plugin.getLogger().info(
-                "ChunkRandomizer: GameData vollständig zurückgesetzt."
+                resetChunks
+                        ? "ChunkRandomizer: GameData vollständig zurückgesetzt."
+                        : "ChunkRandomizer: GameData zurückgesetzt, Chunks erhalten."
         );
     }
 

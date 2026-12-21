@@ -53,12 +53,13 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
                 || args.length > 2) {
 
             player.sendMessage("§6ChunkRandomizer Befehle:");
-            player.sendMessage("§e/chunkrandomizer reset");
+            player.sendMessage("§e/chunkrandomizer reset gamedata");
             player.sendMessage("§e/chunkrandomizer reset world");
             return true;
         }
 
-        if (args.length == 2) {
+        if (args.length == 2
+                && !args[1].equalsIgnoreCase("gamedata")) {
 
             if (!args[1].equalsIgnoreCase("world")) {
                 player.sendMessage("§cUnbekannter Reset-Befehl.");
@@ -80,7 +81,7 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
                 game.getDisplayName(),
                 plugin.getLanguageManager()
                         .get("reset-management.data.name"),
-                game::resetGameData
+                game::resetGameDataKeepingChunks
         );
 
         return true;
@@ -107,7 +108,7 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 2
                 && args[0].equalsIgnoreCase("reset")) {
-            return List.of("world").stream()
+            return List.of("gamedata", "world").stream()
                     .filter(s -> s.startsWith(args[1].toLowerCase()))
                     .toList();
         }

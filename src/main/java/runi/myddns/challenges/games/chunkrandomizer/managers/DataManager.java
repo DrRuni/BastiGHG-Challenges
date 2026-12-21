@@ -205,6 +205,31 @@ public class DataManager {
                 + chunkZ;
     }
 
+    public void resetProgress() {
+
+        if (data == null) return;
+
+        data.set("game.event-started", false);
+        data.set("game.world", "");
+
+        data.set("border.active", false);
+        data.set("border.world", "");
+        data.set("border.center.x", 0.0);
+        data.set("border.center.y", 0.0);
+        data.set("border.center.z", 0.0);
+        data.set("border.size", 16.0);
+
+        data.set("timer.seconds", 0L);
+
+        data.set("mob.active", false);
+        data.set("mob.uuid", "");
+        data.set("mob.type", "");
+
+        data.set("progress.completed-mobs", 0);
+
+        save();
+    }
+
     public void reset() {
 
         try (InputStream input =
