@@ -19,7 +19,8 @@ public class LanguageManager {
             "core",
             "mobarmybattle",
             "levelborder",
-            "levelblock"
+            "levelblock",
+            "chunkrandomizer"
     };
 
     private final JavaPlugin plugin;

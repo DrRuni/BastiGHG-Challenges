@@ -8,6 +8,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.game.ChallengeGame;
+import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.core.timer.GameTimerDisplay;
 import runi.myddns.challenges.core.timer.GameTimerManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
@@ -50,6 +51,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
     private final GameSettingsManager gameSettingsManager;
     private final DifficultyManager difficultyManager;
     private final MobExclusionGUI mobExclusionGUI;
+    private final LanguageManager languageManager;
 
     private final BorderManager borderManager;
     private final StartManager startManager;
@@ -59,6 +61,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
     public ChunkRandomizerGame(ChallengeMain plugin) {
         this.plugin = plugin;
+        this.languageManager = plugin.getLanguageManager().forGroup(getId());
         this.borderManager = new BorderManager();
         this.startManager = new StartManager(plugin, borderManager);
         this.dataManager = new DataManager(plugin);
@@ -678,4 +681,5 @@ public class ChunkRandomizerGame implements ChallengeGame {
     public GameSettingsManager getGameSettingsManager() { return gameSettingsManager;}
     public DifficultyManager getDifficultyManager() { return difficultyManager;}
     public MobExclusionGUI getMobExclusionGUI() { return mobExclusionGUI;}
+    public LanguageManager getLanguageManager() { return languageManager;}
 }

@@ -220,19 +220,18 @@ public class ResetManagementGUI implements Listener {
 
             inventory.setItem(GAMEDATA_RESET_SLOT, createItem(
                     Material.REDSTONE,
-                    plugin.getLanguageManager().get("reset-management.data.name"),
+                    plugin.getLanguageManager().get("reset-management.chunkrandomizer.player.name"),
                     TextColor.color(GOLD),
-                    plugin.getLanguageManager().get("reset-management.data.line-1"),
-                    plugin.getLanguageManager().get("reset-management.data.line-2")
+                    plugin.getLanguageManager().get("reset-management.chunkrandomizer.player.line-1"),
+                    plugin.getLanguageManager().get("reset-management.chunkrandomizer.player.line-2")
             ));
 
             inventory.setItem(WORLD_RESET_SLOT, createItem(
                     Material.TNT,
-                    plugin.getLanguageManager().get("reset-management.all.name"),
+                    plugin.getLanguageManager().get("reset-management.chunkrandomizer.world.name"),
                     TextColor.color(GUI_RESET),
-                    plugin.getLanguageManager().get("reset-management.all.line-1"),
-                    plugin.getLanguageManager().get("reset-management.all.line-2"),
-                    plugin.getLanguageManager().get("reset-management.all.line-3")
+                    plugin.getLanguageManager().get("reset-management.chunkrandomizer.world.line-1"),
+                    plugin.getLanguageManager().get("reset-management.chunkrandomizer.world.line-2")
             ));
         }
 

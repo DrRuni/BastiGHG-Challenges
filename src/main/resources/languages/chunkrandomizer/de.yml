@@ -5,3 +5,21 @@ filemanagement:
   protect-values: false
 
 # Chunkroulette DE Languages
+
+reset-messages:
+  player:
+    title: "<gradient:#FFAA00:#FF4500>↻ ChunkRandomizer</gradient> <gray>• <yellow>Spielerdaten-Reset"
+    starting: "<gray>Spielerdaten und Fortschritt werden zurückgesetzt..."
+    finished: "<green>✔ ChunkRandomizer wurde zurückgesetzt."
+    details: "<gray>Welten und randomisierte Chunks bleiben erhalten."
+
+  world:
+    title: "<gradient:#FFAA00:#FF4500>↻ ChunkRandomizer</gradient> <gray>• <gold>Vollständiger Reset"
+    starting: "<gray>Alle Spieler- und Weltdaten werden zurückgesetzt..."
+    players: "<yellow>⌛ Spieler werden vorbereitet..."
+    unloading: "<yellow>⌛ Spielwelten werden entladen..."
+    generating: "<yellow>⌛ Spielwelten werden neu erstellt..."
+    loading: "<yellow>⌛ Spielwelten werden geladen..."
+    finished: "<green>✔ ChunkRandomizer wurde vollständig zurückgesetzt."
+    details: "<gray>Alle Challenge-Welten wurden neu erstellt."
+    failed: "<red>✘ ChunkRandomizer-Reset fehlgeschlagen. Konsole prüfen."

@@ -8,6 +8,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import runi.myddns.challenges.ChallengeMain;
+import runi.myddns.challenges.core.utils.ResetMessageUtil;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
 
 import java.util.List;
@@ -69,7 +70,7 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
             plugin.getVoteManager().startVote(
                     game.getDisplayName(),
                     plugin.getLanguageManager()
-                            .get("reset-management.all.name"),
+                            .get("reset-management.chunkrandomizer.world.name"),
                     () -> plugin.getGameResetManager()
                             .resetWorlds(game)
             );
@@ -80,8 +81,20 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
         plugin.getVoteManager().startVote(
                 game.getDisplayName(),
                 plugin.getLanguageManager()
-                        .get("reset-management.data.name"),
-                game::resetGameDataKeepingChunks
+                        .get("reset-management.chunkrandomizer.player.name"),
+                () -> {
+                    var language = game.getLanguageManager();
+
+                    ResetMessageUtil.start(language,
+                            "reset-messages.player.title",
+                            "reset-messages.player.starting");
+
+                    game.resetGameDataKeepingChunks();
+
+                    ResetMessageUtil.finish(language,
+                            "reset-messages.player.finished",
+                            "reset-messages.player.details");
+                }
         );
 
         return true;

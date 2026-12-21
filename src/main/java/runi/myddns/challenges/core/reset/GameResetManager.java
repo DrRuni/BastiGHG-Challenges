@@ -102,7 +102,8 @@ public class GameResetManager {
                 game instanceof LevelBorderGame border ? border.getLanguageManager()
                         : game instanceof LevelBlockGame block ? block.getLanguageManager()
                           : game instanceof MobArmyBattleGame mobArmy ? mobArmy.getLanguageManager()
-                            : null;
+                            : game instanceof ChunkRandomizerGame cr ? cr.getLanguageManager()
+                              : null;
         try {
             if (resetLanguage != null) {
                 ResetMessageUtil.start(resetLanguage,

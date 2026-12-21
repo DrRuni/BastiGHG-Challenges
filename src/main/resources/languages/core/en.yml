@@ -134,6 +134,16 @@ reset-management:
       line-1: "Deletes all player and world data."
       line-2: "Recreates all challenge worlds."
 
+  chunkrandomizer:
+    player:
+      name: "Reset Player Data"
+      line-1: "Clears inventories, XP and game progress."
+      line-2: "Worlds and randomized chunks are preserved."
+    world:
+      name: "Reset Worlds and Game Data"
+      line-1: "Deletes all player and world data."
+      line-2: "Recreates all challenge worlds."
+
 reset-shortcut:
   title: "<gold>══════ %game% Reset ══════</gold>"
   gamedata: "<yellow>/reset gamedata</yellow> <gray>- Reset player data and progress"
