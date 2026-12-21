@@ -204,6 +204,10 @@ public class GameResetManager {
                                 "Could not reload " + definition.worldName());
                     }
 
+                    if (game instanceof MobArmyBattleGame mobArmy) {
+                        mobArmy.getArenaConfig().reload();
+                    }
+
                     if (game instanceof LevelBlockGame levelBlock) {
                         levelBlock.getBorderManager().getDataManager().load();
                     }

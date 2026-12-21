@@ -1,5 +1,8 @@
 package runi.myddns.challenges.core.utils;
 
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.boss.BarColor;
+
 @SuppressWarnings("unused")
 public class DisplayColor {
 
@@ -156,6 +159,32 @@ public class DisplayColor {
     public static final int ELECTRIC_PURPLE = 0xBF00FF;
     public static final int CYBER_GREEN = 0x00FF99;
     public static final int LASER_BLUE = 0x00BFFF;
+
+    // ============================================================
+    // GAME TIMER COLORS
+    // ============================================================
+
+    // ChunkRandomizer
+    public static final TextColor[] CR_TIMER_COLORS = {
+            TextColor.color(GOLD),
+            TextColor.color(ORANGE),
+            TextColor.color(BLOOD_ORANGE)
+    };
+
+    // LevelBlock
+    public static final TextColor[] LBLOCK_TIMER_COLORS = {
+            TextColor.color(LIME),
+            TextColor.color(DARK_GREEN)
+    };
+
+    // LevelBorder
+    public static final TextColor[] LBORDER_TIMER_COLORS = {
+            TextColor.color(LIGHT_BLUE),
+            TextColor.color(MIDNIGHT_BLUE)
+    };
+
+    // MobArmyBattle
+    public static final BarColor MAB_TIMER_COLOR = BarColor.BLUE;
 
     private DisplayColor() {}
 }
