@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.0] - Feature Stable Release
+
+- ALL Gamesettingsgui
+- ALL /optionen, /options /gamesetting /settings öffnet Gamesettingsgui
+- ALL /worldsettings öffnet worldsettingsgui
+- ALL Reset Data u World in Gamesettings verschoben
+- All Grafische verbesserung der Game u Worldsettings + deren Beschriftungen + einheitl Farben
+- ALL Challesgesmain einheitl. gestaltet
+- CR Difficultsystem mit mobauswahl je grad
+- CR Respawnlogic add
+- CR gamadate vereinfacht
+- Zentral Timerdisplay angelegt
+
+
+
+
+
 ## Challenge-Changelogs
 
 - ⚔️ [MobArmyBattle](docs/game-changelogs/CHANGELOG-MobArmyBattle-de.md)
@@ -8,6 +25,23 @@
 - 🎲 [ChunkRandomizer](docs/game-changelogs/CHANGELOG-ChunkRandomizer-de.md)
 
 ---
+
+## [1.1.3] - Kompatibilitätsupdate
+
+### Enthaltene Spiele
+- ⚔️ **MobArmyBattle v1.7.5**
+- 🌍 **LevelBorder v1.2.3**
+- 🧩 **LevelBlock v1.0.0 Stable**
+- 🎲 **ChunkRandomizer v0.8.2 Beta**
+
+### Geändert
+- Kompatibilität auf Paper/Minecraft 26.4.1 aktualisiert
+
+### Behoben
+- **MobArmyBattle:** Veraltete Weltreferenzen nach einem vollständigen Welt-Reset behoben, die den Start der Mob-Wellen verhinderten.
+
+---
+
 
 ## [1.1.2] - Update-Release
 

@@ -1,5 +1,13 @@
 # MobArmyBattle Changelog
 
+## [1.7.5] - Bug Fix Release
+
+### Fixed
+- Fixed outdated arena world references after world regeneration.
+- Arena spawn locations are now correctly reloaded after a complete world reset, allowing mob waves to start normally.
+
+---
+
 ## [1.7.4] - Update Release
 
 ### Changed
