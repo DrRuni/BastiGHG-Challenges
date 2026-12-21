@@ -14,13 +14,13 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.core.utils.GUIUtils;
 import runi.myddns.challenges.core.utils.Sounds;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
 import runi.myddns.challenges.games.chunkrandomizer.managers.GameSettingsManager.Difficulty;
 
 import static runi.myddns.challenges.core.utils.DisplayColor.*;
-
 
 public class DifficultySettingsGUI implements Listener {
 
@@ -35,9 +35,11 @@ public class DifficultySettingsGUI implements Listener {
     private static final int BACK_SLOT = 40;
 
     private final ChunkRandomizerGame game;
+    private final LanguageManager language;
 
     public DifficultySettingsGUI(ChunkRandomizerGame game) {
         this.game = game;
+        this.language = game.getLanguageManager();
     }
 
     public void open(Player player) {
@@ -46,90 +48,80 @@ public class DifficultySettingsGUI implements Listener {
         if (game.getDataManager().getData() == null) return;
 
         MenuHolder holder = new MenuHolder();
-
         refresh(holder.getInventory());
-
         player.openInventory(holder.getInventory());
     }
 
     private void refresh(Inventory inventory) {
 
         inventory.clear();
-
         boolean progressiveEnabled = isProgressiveEnabled();
-
         GUIUtils.fillFrame(inventory, getFrameMaterial());
 
         inventory.setItem(EASY_SLOT, createDifficultyItem(
                 Material.LIME_WOOL,
-                "Leicht",
+                language.get("gui.difficulty.easy.name"),
                 TextColor.color(SOFT_LIME),
                 Difficulty.EASY,
-                "Einfache Herausforderung"
+                language.get("gui.difficulty.easy.description")
         ));
 
         inventory.setItem(NORMAL_SLOT, createDifficultyItem(
                 Material.YELLOW_WOOL,
-                "Normal",
+                language.get("gui.difficulty.normal.name"),
                 TextColor.color(YELLOW),
                 Difficulty.NORMAL,
-                "Ausgewogene Herausforderung"
+                language.get("gui.difficulty.normal.description")
         ));
 
         inventory.setItem(HARD_SLOT, createDifficultyItem(
                 Material.RED_WOOL,
-                "Schwer",
+                language.get("gui.difficulty.hard.name"),
                 TextColor.color(GUI_RESET),
                 Difficulty.HARD,
-                "Anspruchsvolle Herausforderung"
+                language.get("gui.difficulty.hard.description")
         ));
 
         inventory.setItem(PROGRESSIVE_SLOT, GUIUtils.createItem(
                 progressiveEnabled
                         ? Material.BLAZE_POWDER
                         : Material.GUNPOWDER,
-                "Progressive Schwierigkeit",
+                language.get("gui.difficulty.progressive.name"),
                 TextColor.color(GUI_BUTTON),
                 progressiveEnabled,
-
-                Component.text("Die Wellen werden zunehmend")
+                Component.text(language.get("gui.difficulty.progressive.line-1"))
                         .color(NamedTextColor.GRAY),
-
-                Component.text("schwieriger.")
+                Component.text(language.get("gui.difficulty.progressive.line-2"))
                         .color(NamedTextColor.GRAY),
-
                 Component.empty(),
-
-                Component.text("Status: ")
+                Component.text(language.get("gui.common.status"))
                         .color(NamedTextColor.GRAY)
                         .append(Component.text(
-                                progressiveEnabled ? "AN" : "AUS",
+                                progressiveEnabled ? language.get("gui.common.on") : language.get("gui.common.off"),
                                 TextColor.color(
                                         progressiveEnabled ? GUI_ENABLED : GUI_DISABLED
                                 )
                         )),
-
                 Component.empty(),
-
-                Component.text("Klicken zum Umschalten")
+                Component.text(language.get("gui.common.click-toggle"))
                         .color(NamedTextColor.YELLOW)
         ));
 
         inventory.setItem(MOB_SETTINGS_SLOT, GUIUtils.createItem(
                 Material.ZOMBIE_SPAWN_EGG,
-                "Mob-Ausschluss",
+                language.get("gui.difficulty.exclusion.name"),
                 TextColor.color(GUI_BUTTON),
                 false,
 
-                Component.text("Bestimmte Mobs vom")
+                Component.text(language.get("gui.difficulty.exclusion.line-1"))
                         .color(NamedTextColor.GRAY),
 
-                Component.text("Spawnen ausschließen.")
+                Component.text(language.get("gui.difficulty.exclusion.line-2"))
                         .color(NamedTextColor.GRAY),
 
                 Component.empty(),
 
-                Component.text("Klicken zum Öffnen")
+                Component.text(language.get("gui.common.click-open"))
                         .color(NamedTextColor.YELLOW)
         ));
 
@@ -262,8 +254,8 @@ public class DifficultySettingsGUI implements Listener {
 
                 Component.text(
                         selected
-                                ? "✔ Ausgewählt"
-                                : "Klicken zum Auswählen",
+                                ? language.get("gui.common.selected")
+                                : language.get("gui.common.click-select"),
                         TextColor.color(
                                 selected
                                         ? GUI_ENABLED
@@ -285,7 +277,7 @@ public class DifficultySettingsGUI implements Listener {
         };
     }
 
-    private static class MenuHolder implements InventoryHolder {
+    private class MenuHolder implements InventoryHolder {
 
         private final Inventory inventory;
 
@@ -296,7 +288,7 @@ public class DifficultySettingsGUI implements Listener {
                     SIZE,
                     GUIUtils.createTitle(
                             "ChunkRandomizer",
-                            "Difficulty",
+                            language.get("gui.difficulty.title"),
                             ORANGE,
                             BLOOD_ORANGE
                     )

@@ -23,3 +23,91 @@ reset-messages:
     finished: "<green>✔ ChunkRandomizer has been fully reset."
     details: "<gray>All challenge worlds have been recreated."
     failed: "<red>✘ ChunkRandomizer reset failed. Check the console."
+
+commands:
+  chunkrandomizer:
+    player-only: "<red>This command can only be used by players."
+    no-permission: "<red>You do not have permission!"
+    not-loaded: "<red>ChunkRandomizer is not loaded!"
+    unknown: "<red>Unknown reset command."
+
+    help:
+      title: "<gold>══════ ChunkRandomizer Commands ══════"
+      reset: "<yellow>/chunkrandomizer reset gamedata"
+      reset-world: "<yellow>/chunkrandomizer reset world"
+
+gui:
+  common:
+    status: "Status: "
+    "on": "ON"
+    "off": "OFF"
+    click-open: "Click to open"
+    click-toggle: "Click to toggle"
+    click-select: "Click to select"
+    selected: "✔ Selected"
+
+  difficulty:
+    title: "Difficulty"
+    easy:
+      name: "Easy"
+      description: "Easy challenge"
+    normal:
+      name: "Normal"
+      description: "Balanced challenge"
+    hard:
+      name: "Hard"
+      description: "Challenging difficulty"
+    progressive:
+      name: "Progressive Difficulty"
+      line-1: "Waves become increasingly"
+      line-2: "difficult."
+    exclusion:
+      name: "Mob Exclusion"
+      line-1: "Exclude specific mobs"
+      line-2: "from spawning."
+
+  settings:
+    title: "Settings"
+    start:
+      name: "Start Event"
+      line-1: "Customize your challenge and"
+      line-2: "start with your settings."
+      click: "Click to start"
+    world:
+      name: "World Settings"
+      line-1: "Adjust the general settings"
+      line-2: "of the game worlds."
+    difficulty:
+      name: "Difficulty Settings"
+      line-1: "Adjust the difficulty"
+      line-2: "of the challenge."
+      status: "Difficulty: "
+      progressive-status: "Progressive Difficulty: "
+
+  mob-exclusion:
+    title: "Mobs - %difficulty%"
+    previous: "Previous Page"
+    next: "Next Page"
+    page: "Page: %current% / %total%"
+    allowed-count: "Allowed: %count%"
+    excluded-count: "Excluded: %count%"
+    enabled: "✔ Allowed"
+    disabled: "✘ Excluded"
+    click-exclude: "Click to exclude"
+    click-allow: "Click to allow"
+    minimum: "At least one mob must remain allowed!"
+    categories:
+      passive: "Passive Mobs"
+      medium: "Easy Enemies"
+      dangerous: "Dangerous Enemies"
+      boss: "Boss Mobs"
+
+player-listener:
+  welcome:
+    name: "ChunkRandomizer"
+    message: "Welcome to ChunkRandomizer!"
+
+start-manager:
+  already-started: "<red>ChunkRandomizer has already been started."
+  invalid-world: "<red>ChunkRandomizer cannot be started in the End."
+  started: "<green>ChunkRandomizer started! <gray>Players: %players%"

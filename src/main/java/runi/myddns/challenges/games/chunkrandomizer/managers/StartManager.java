@@ -26,13 +26,16 @@ public class StartManager {
 
     public boolean start(Player initiator) {
 
+        var language = plugin.getLanguageManager()
+                .forGroup("chunkrandomizer");
+
         if (initiator == null || !initiator.isOnline()) {
             return false;
         }
 
         if (started) {
             initiator.sendMessage(
-                    "§cChunkRandomizer wurde bereits gestartet."
+                    language.getComponent("start-manager.already-started")
             );
             return false;
         }
@@ -45,7 +48,7 @@ public class StartManager {
                 GameWorldDefinition.CHUNK_RANDOMIZER_NETHER.worldName()
         )) {
             initiator.sendMessage(
-                    "§cChunkRandomizer kann nicht im End gestartet werden."
+                    language.getComponent("start-manager.invalid-world")
             );
             return false;
         }
@@ -79,8 +82,11 @@ public class StartManager {
         plugin.getGameStateManager().setStarted(true);
 
         initiator.sendMessage(
-                "§aChunkRandomizer gestartet! §7Spieler: "
-                        + (teleported + 1)
+                language.getComponent(
+                        "start-manager.started",
+                        "players",
+                        teleported + 1
+                )
         );
 
         plugin.getLogger().info(

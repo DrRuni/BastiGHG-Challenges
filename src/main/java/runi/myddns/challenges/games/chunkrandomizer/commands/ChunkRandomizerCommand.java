@@ -33,19 +33,20 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
             @NotNull String label,
             @NotNull String[] args
     ) {
+        var language = game.getLanguageManager();
 
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Dieser Befehl ist nur für Spieler verfügbar.");
+            sender.sendMessage(language.getComponent("commands.chunkrandomizer.player-only"));
             return true;
         }
 
         if (!player.hasPermission("chunkrandomizer.admin")) {
-            player.sendMessage("§cKeine Berechtigung!");
+            player.sendMessage(language.getComponent("commands.chunkrandomizer.no-permission"));
             return true;
         }
 
         if (!game.isLoaded()) {
-            player.sendMessage("§cChunkRandomizer ist nicht geladen!");
+            player.sendMessage(language.getComponent("commands.chunkrandomizer.not-loaded"));
             return true;
         }
 
@@ -53,9 +54,9 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
                 || !args[0].equalsIgnoreCase("reset")
                 || args.length > 2) {
 
-            player.sendMessage("§6ChunkRandomizer Befehle:");
-            player.sendMessage("§e/chunkrandomizer reset gamedata");
-            player.sendMessage("§e/chunkrandomizer reset world");
+            player.sendMessage(language.getComponent("commands.chunkrandomizer.help.title"));
+            player.sendMessage(language.getComponent("commands.chunkrandomizer.help.reset"));
+            player.sendMessage(language.getComponent("commands.chunkrandomizer.help.reset-world"));
             return true;
         }
 
@@ -63,7 +64,7 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
                 && !args[1].equalsIgnoreCase("gamedata")) {
 
             if (!args[1].equalsIgnoreCase("world")) {
-                player.sendMessage("§cUnbekannter Reset-Befehl.");
+                player.sendMessage(language.getComponent("commands.chunkrandomizer.unknown"));
                 return true;
             }
 
@@ -83,7 +84,6 @@ public class ChunkRandomizerCommand implements CommandExecutor, TabCompleter {
                 plugin.getLanguageManager()
                         .get("reset-management.chunkrandomizer.player.name"),
                 () -> {
-                    var language = game.getLanguageManager();
 
                     ResetMessageUtil.start(language,
                             "reset-messages.player.title",

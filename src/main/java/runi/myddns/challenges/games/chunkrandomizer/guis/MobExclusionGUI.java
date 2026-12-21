@@ -15,6 +15,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.core.utils.GUIUtils;
 import runi.myddns.challenges.core.utils.Sounds;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
@@ -56,9 +57,11 @@ public class MobExclusionGUI implements Listener {
     };
 
     private final ChunkRandomizerGame game;
+    private final LanguageManager language;
 
     public MobExclusionGUI(ChunkRandomizerGame game) {
         this.game = game;
+        this.language = game.getLanguageManager();
     }
 
     // ============================================================
@@ -131,7 +134,7 @@ public class MobExclusionGUI implements Listener {
             inventory.setItem(
                     PREVIOUS_SLOT,
                     createPageButton(
-                            "Vorherige Seite",
+                            language.get("gui.mob-exclusion.previous"),
                             PAGES[holder.page - 1]
                     )
             );
@@ -143,7 +146,7 @@ public class MobExclusionGUI implements Listener {
             inventory.setItem(
                     NEXT_SLOT,
                     createPageButton(
-                            "Nächste Seite",
+                            language.get("gui.mob-exclusion.next"),
                             PAGES[holder.page + 1]
                     )
             );
@@ -247,20 +250,20 @@ public class MobExclusionGUI implements Listener {
                 Component.empty(),
 
                 Component.text(
-                        "Seite: " + (holder.page + 1)
-                                + " / " + PAGES.length,
+                        language.get("gui.mob-exclusion.page", "current", holder.page + 1)
+                                .replace("%total%", String.valueOf(PAGES.length)),
                         TextColor.color(GUI_DESCRIPTION)
                 ),
 
                 Component.empty(),
 
                 Component.text(
-                        "Erlaubt: " + allowed,
+                        language.get("gui.mob-exclusion.allowed-count", "count", allowed),
                         TextColor.color(GUI_ENABLED)
                 ),
 
                 Component.text(
-                        "Ausgeschlossen: " + (mobs.size() - allowed),
+                        language.get("gui.mob-exclusion.excluded-count", "count", mobs.size() - allowed),
                         TextColor.color(GUI_DISABLED)
                 )
         );
@@ -291,12 +294,12 @@ public class MobExclusionGUI implements Listener {
 
                 Component.empty(),
 
-                Component.text("Status: ")
+                Component.text(language.get("gui.common.status"))
                         .color(TextColor.color(GUI_DESCRIPTION))
                         .append(Component.text(
                                 enabled
-                                        ? "✔ Erlaubt"
-                                        : "✘ Ausgeschlossen",
+                                        ? language.get("gui.mob-exclusion.enabled")
+                                        : language.get("gui.mob-exclusion.disabled"),
                                 TextColor.color(
                                         enabled
                                                 ? GUI_ENABLED
@@ -308,8 +311,8 @@ public class MobExclusionGUI implements Listener {
 
                 Component.text(
                         enabled
-                                ? "Klicken zum Ausschließen"
-                                : "Klicken zum Erlauben",
+                                ? language.get("gui.mob-exclusion.click-exclude")
+                                : language.get("gui.mob-exclusion.click-allow"),
                         TextColor.color(GUI_CLICK_HINT)
                 )
         );
@@ -321,10 +324,12 @@ public class MobExclusionGUI implements Listener {
             if (name != null) {
 
                 meta.displayName(
-                        name.decoration(
-                                TextDecoration.STRIKETHROUGH,
-                                !enabled
-                        )
+                        Component.translatable(type.translationKey())
+                                .style(name.style())
+                                .decoration(
+                                        TextDecoration.STRIKETHROUGH,
+                                        !enabled
+                                )
                 );
             }
 
@@ -386,13 +391,13 @@ public class MobExclusionGUI implements Listener {
 
         return switch (category) {
 
-            case PASSIVE -> "Friedliche Mobs";
+            case PASSIVE -> language.get("gui.mob-exclusion.categories.passive");
 
-            case MEDIUM -> "Leichte Gegner";
+            case MEDIUM -> language.get("gui.mob-exclusion.categories.medium");
 
-            case DANGEROUS -> "Gefährliche Gegner";
+            case DANGEROUS -> language.get("gui.mob-exclusion.categories.dangerous");
 
-            case BOSS -> "Boss-Mobs";
+            case BOSS -> language.get("gui.mob-exclusion.categories.boss");
         };
     }
 
@@ -569,7 +574,7 @@ public class MobExclusionGUI implements Listener {
 
             player.sendMessage(
                     Component.text(
-                            "Mindestens ein Mob muss erlaubt bleiben!",
+                            language.get("gui.mob-exclusion.minimum"),
                             TextColor.color(GUI_RESET)
                     )
             );
@@ -617,7 +622,7 @@ public class MobExclusionGUI implements Listener {
     // INVENTORY HOLDER
     // ============================================================
 
-    private static class MenuHolder implements InventoryHolder {
+    private class MenuHolder implements InventoryHolder {
 
         private final Inventory inventory;
         private final Difficulty difficulty;
@@ -632,12 +637,9 @@ public class MobExclusionGUI implements Listener {
             this.difficulty = difficulty;
 
             String difficultyName = switch (difficulty) {
-
-                case EASY -> "Easy";
-
-                case NORMAL -> "Normal";
-
-                case HARD -> "Hard";
+                case EASY -> language.get("gui.difficulty.easy.name");
+                case NORMAL -> language.get("gui.difficulty.normal.name");
+                case HARD -> language.get("gui.difficulty.hard.name");
             };
 
             this.inventory = Bukkit.createInventory(
@@ -645,7 +647,7 @@ public class MobExclusionGUI implements Listener {
                     SIZE,
                     GUIUtils.createTitle(
                             "ChunkRandomizer",
-                            "Mobs - " + difficultyName,
+                            language.get("gui.mob-exclusion.title", "difficulty", difficultyName),
                             ORANGE,
                             BLOOD_ORANGE
                     )

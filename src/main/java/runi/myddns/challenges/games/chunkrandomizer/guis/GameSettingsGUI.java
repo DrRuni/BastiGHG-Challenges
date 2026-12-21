@@ -15,6 +15,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.core.utils.ColorUtil;
 import runi.myddns.challenges.core.utils.GUIUtils;
 import runi.myddns.challenges.core.utils.Sounds;
@@ -33,9 +34,11 @@ public class GameSettingsGUI implements Listener {
     private static final int CLOSE_SLOT = 40;
 
     private final ChunkRandomizerGame game;
+    private final LanguageManager language;
 
     public GameSettingsGUI(ChunkRandomizerGame game) {
         this.game = game;
+        this.language = game.getLanguageManager();
     }
 
     public void open(Player player) {
@@ -59,7 +62,7 @@ public class GameSettingsGUI implements Listener {
 
         inventory.setItem(GAME_START_SLOT, GUIUtils.createItem(
                 Material.ENCHANTED_GOLDEN_APPLE,
-                "Event starten",
+                language.get("gui.settings.start.name"),
                 TextColor.color(GUI_START),
 
                 Component.empty(),
@@ -71,10 +74,10 @@ public class GameSettingsGUI implements Listener {
                 ).decorate(TextDecoration.BOLD),
 
                 Component.empty(),
-                Component.text("Passe deine Challenge an und").color(NamedTextColor.GRAY),
-                Component.text("starte mit deinen Einstellungen.").color(NamedTextColor.GRAY),
+                Component.text(language.get("gui.settings.start.line-1")).color(NamedTextColor.GRAY),
+                Component.text(language.get("gui.settings.start.line-2")).color(NamedTextColor.GRAY),
                 Component.empty(),
-                Component.text("Klicken zum Starten").color(NamedTextColor.GREEN)
+                Component.text(language.get("gui.settings.start.click")).color(NamedTextColor.GREEN)
         ));
 
         inventory.setItem(
@@ -84,13 +87,13 @@ public class GameSettingsGUI implements Listener {
 
         inventory.setItem(WORLD_SETTINGS_SLOT, GUIUtils.createItem(
                 Material.GRASS_BLOCK,
-                "Welteinstellungen",
+                language.get("gui.settings.world.name"),
                 TextColor.color(GUI_BUTTON),
 
-                Component.text("Allgemeine Einstellungen").color(NamedTextColor.GRAY),
-                Component.text("der Spielwelten anpassen.").color(NamedTextColor.GRAY),
+                Component.text(language.get("gui.settings.world.line-1")).color(NamedTextColor.GRAY),
+                Component.text(language.get("gui.settings.world.line-2")).color(NamedTextColor.GRAY),
                 Component.empty(),
-                Component.text("Klicken zum Öffnen").color(NamedTextColor.GREEN)
+                Component.text(language.get("gui.common.click-open")).color(NamedTextColor.GREEN)
         ));
 
         inventory.setItem(RESET_SLOT, GUIUtils.createItem(
@@ -112,12 +115,10 @@ public class GameSettingsGUI implements Listener {
         DifficultySettingsGUI settings =
                 game.getDifficultySettingsGUI();
 
-        String difficultyName = switch (
-                settings.getDifficulty()
-                ) {
-            case EASY -> "Leicht";
-            case NORMAL -> "Normal";
-            case HARD -> "Schwer";
+        String difficultyName = switch (settings.getDifficulty()) {
+            case EASY -> language.get("gui.difficulty.easy.name");
+            case NORMAL -> language.get("gui.difficulty.normal.name");
+            case HARD -> language.get("gui.difficulty.hard.name");
         };
 
         TextColor difficultyColor = switch (settings.getDifficulty()) {
@@ -131,28 +132,28 @@ public class GameSettingsGUI implements Listener {
 
         return GUIUtils.createItem(
                 Material.DIAMOND_SWORD,
-                "Schwierigkeitseinstellungen",
+                language.get("gui.settings.difficulty.name"),
                 TextColor.color(GUI_BUTTON),
 
-                Component.text("Passe die Schwierigkeit")
+                Component.text(language.get("gui.settings.difficulty.line-1"))
                         .color(NamedTextColor.GRAY),
 
-                Component.text("der Challenge an.")
+                Component.text(language.get("gui.settings.difficulty.line-2"))
                         .color(NamedTextColor.GRAY),
 
                 Component.empty(),
 
-                Component.text("Schwierigkeit: ")
+                Component.text(language.get("gui.settings.difficulty.status"))
                         .color(NamedTextColor.GRAY)
                         .append(Component.text(
                                 difficultyName,
                                 difficultyColor
                         )),
 
-                Component.text("Progressive Schwierigkeit: ")
+                Component.text(language.get("gui.settings.difficulty.progressive-status"))
                         .color(TextColor.color(GUI_DESCRIPTION))
                         .append(Component.text(
-                                progressive ? "AN" : "AUS",
+                                progressive ? language.get("gui.common.on") : language.get("gui.common.off"),
                                 TextColor.color(
                                         progressive ? GUI_ENABLED : GUI_DISABLED
                                 )
@@ -160,7 +161,7 @@ public class GameSettingsGUI implements Listener {
 
                 Component.empty(),
 
-                Component.text("Klicken zum Öffnen")
+                Component.text(language.get("gui.common.click-open"))
                         .color(NamedTextColor.GREEN)
         );
     }
@@ -312,7 +313,7 @@ public class GameSettingsGUI implements Listener {
         }
     }
 
-    private static class MenuHolder implements InventoryHolder {
+    private class MenuHolder implements InventoryHolder {
 
         private final Inventory inventory;
 
@@ -323,7 +324,7 @@ public class GameSettingsGUI implements Listener {
                     SIZE,
                     GUIUtils.createTitle(
                             "ChunkRandomizer",
-                            "Settings",
+                            language.get("gui.settings.title"),
                             ORANGE,
                             BLOOD_ORANGE
                     )

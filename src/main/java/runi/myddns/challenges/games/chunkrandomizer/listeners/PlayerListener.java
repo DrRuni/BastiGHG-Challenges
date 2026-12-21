@@ -24,15 +24,16 @@ public class PlayerListener implements Listener {
 
         if (!player.isOnline() || !isGamePlayer(player)) return;
 
+        var language = game.getLanguageManager();
         player.sendMessage("");
 
         player.sendMessage(
-                Component.text("ChunkRandomizer")
+                language.getComponent("player-listener.welcome.name")
                         .color(TextColor.color(0xFF8800))
         );
 
         player.sendMessage(
-                Component.text("Willkommen bei ChunkRandomizer!")
+                language.getComponent("player-listener.welcome.message")
         );
 
         player.sendMessage("");
@@ -52,7 +53,7 @@ public class PlayerListener implements Listener {
                             1.2f
                     );
 
-                    Component title = Component.text("ChunkRandomizer")
+                    Component title = language.getComponent("player-listener.welcome.name")
                             .color(TextColor.color(0xFF8800));
 
                     player.showTitle(
