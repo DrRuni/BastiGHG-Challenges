@@ -52,14 +52,17 @@ The challenge starts with a very small WorldBorder. The border grows based on th
 
 ### Main Commands
 
-- `/levelborder`
-- `/levelborder info`
-- `/levelborder status`
+- `/game start` (`/start game`)
 - `/levelborder start`
 - `/levelborder stop`
+- `/levelborder status`
 - `/levelborder set <size>`
 - `/levelborder center`
-- `/levelborder gamesettings`
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info levelborder`
+- `/lobby`
 
 ### Scoreboard Commands
 

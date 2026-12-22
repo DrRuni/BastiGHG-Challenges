@@ -54,14 +54,17 @@ Die Weltgrenze wächst abhängig von der Summe der Erfahrungslevel aller Spieler
 
 ### Hauptbefehle
 
-- `/levelborder`
-- `/levelborder info`
-- `/levelborder status`
+- `/game start` (`/start game`)
 - `/levelborder start`
 - `/levelborder stop`
+- `/levelborder status`
 - `/levelborder set <size>`
 - `/levelborder center`
-- `/levelborder gamesettings`
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info levelborder`
+- `/lobby`
 
 ### Scoreboard-Befehle
 

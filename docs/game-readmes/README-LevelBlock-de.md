@@ -50,10 +50,13 @@ Durch das Ausgeben von Erfahrungsleveln können zusätzliche Blöcke freigeschal
 
 ### Hauptbefehle
 
-- `/levelblock`
-- `/levelblock info`
+- `/game start` (`/start game`)
 - `/levelblock start`
-- `/levelblock gamesettings`
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info levelblock`
+- `/lobby`
 
 ### Reset-Befehle
 

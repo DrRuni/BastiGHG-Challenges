@@ -49,10 +49,13 @@ Players can spend their experience levels to unlock additional blocks and gradua
 
 ### Main Commands
 
-- `/levelblock`
-- `/levelblock info`
+- `/game start` (`/start game`)
 - `/levelblock start`
-- `/levelblock gamesettings`
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info levelblock`
+- `/lobby`
 
 ### Reset Commands
 

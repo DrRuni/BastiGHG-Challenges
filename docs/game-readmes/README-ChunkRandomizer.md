@@ -86,14 +86,17 @@ This game is part of an unofficial fan project inspired by BastiGHG and is not a
 
 ### Main Commands
 
-- `/chunkrandomizer`
-- `/chunkrandomizer info`
-- `/chunkrandomizer start`
-- `/chunkrandomizer gamesettings`
+- `/game start` (`/start game`)
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info chunkrandomizer`
+- `/lobby`
 
 ### Reset Commands
 
 - `/chunkrandomizer reset`
+- `/chunkrandomizer reset gamedata`
 - `/chunkrandomizer reset world`
 
 

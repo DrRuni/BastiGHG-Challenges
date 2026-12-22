@@ -61,14 +61,13 @@ Jedes Team stellt Angriffswellen für das gegnerische Team zusammen. Anschließe
 
 ### Hauptbefehle
 
-- `/mobarmy`
-- `/mobarmy info`
+- `/game start` (`/start game`)
 - `/mobarmy resume`
-- `/mobarmy gamesettings`
-- `/mobarmy reset`
-- `/mobarmy reset world`
-- `/mobarmy reset arena`
-- `/mobarmy reset teamwelt`
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info mobarmybattle`
+- `/lobby`
 
 ### Teambefehle
 
@@ -80,6 +79,13 @@ Jedes Team stellt Angriffswellen für das gegnerische Team zusammen. Anschließe
 
 - `/mobstatus`
 - `/arenasummary`
+- 
+### Reset Befehle
+
+- `/mobarmy reset`
+- `/mobarmy reset world`
+- `/mobarmy reset arena`
+- `/mobarmy reset teamwelt`
 
 ## Spielablauf
 

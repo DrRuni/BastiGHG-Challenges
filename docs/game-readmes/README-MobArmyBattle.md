@@ -58,23 +58,32 @@ Each team creates attack waves for the opposing team before both teams enter the
 ## Commands
 
 ### Main Commands
-- `/mobarmy`
-- `/mobarmy info`
+
+- `/game start` (`/start game`)
 - `/mobarmy resume`
-- `/mobarmy gamesettings`
-- `/mobarmy reset`
-- `/mobarmy reset world`
-- `/mobarmy reset arena`
-- `/mobarmy reset teamwelt`
+- `/gamesettings` (`/settings`, `/options`)
+- `/worldsettings`
+- `/info`
+- `/info mobarmybattle`
+- `/lobby`
 
 ### Team Commands
+
 - `/team join rot`
 - `/team join blau`
 - `/team leave`
 
 ### Additional Commands
+
 - `/mobstatus`
 - `/arenasummary`
+
+### Reset Commands
+
+- `/mobarmy reset`
+- `/mobarmy reset world`
+- `/mobarmy reset arena`
+- `/mobarmy reset teamwelt`
 
 ## Gameplay Overview
 
