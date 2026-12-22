@@ -22,7 +22,7 @@ public final class GameTimerDisplay {
 
     public GameTimerDisplay(ChallengeMain plugin, GameTimerManager timerManager,
                             String gameId, BooleanSupplier started, TextColor... colors) {
-        if (colors.length < 2) throw new IllegalArgumentException("Mindestens zwei Farben");
+        if (colors.length < 2) throw new IllegalArgumentException("At least two colors are required.");
         this.plugin = plugin;
         this.timerManager = timerManager;
         this.gameId = gameId;

@@ -29,10 +29,7 @@ public class BorderDataManager {
         );
 
         if (!gameFolder.exists() && !gameFolder.mkdirs()) {
-            game.getPlugin().getLogger().severe(
-                    "LevelBorder-Ordner konnte nicht erstellt werden: "
-                            + gameFolder.getAbsolutePath()
-            );
+            game.getPlugin().getLogger().severe("LevelBorder folder could not be created: " + gameFolder.getAbsolutePath());
         }
 
         dataFile = new File(
@@ -52,9 +49,7 @@ public class BorderDataManager {
         try {
             dataCfg.load(dataFile);
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
-            throw new IllegalStateException(
-                    "LevelBorder gamedata.yml konnte nicht geladen werden.", e
-            );
+            throw new IllegalStateException("LevelBorder gamedata.yml could not be loaded.", e);
         }
     }
 
@@ -296,10 +291,7 @@ public class BorderDataManager {
             dataCfg.load(dataFile);
         } catch (IOException |
                  org.bukkit.configuration.InvalidConfigurationException e) {
-            throw new IllegalStateException(
-                    "LevelBorder gamedata.yml konnte nicht neu geladen werden.",
-                    e
-            );
+            throw new IllegalStateException("LevelBorder gamedata.yml could not be reloaded.", e);
         }
     }
 

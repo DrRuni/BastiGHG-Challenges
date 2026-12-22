@@ -168,11 +168,7 @@ public final class GameSettingsManager {
 
         } catch (Exception ex) {
 
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "ChunkRandomizer: GameSettings konnten nicht gespeichert werden!",
-                    ex
-            );
+            plugin.getLogger().log(Level.SEVERE, "ChunkRandomizer: GameSettings could not be saved!", ex);
         }
     }
 

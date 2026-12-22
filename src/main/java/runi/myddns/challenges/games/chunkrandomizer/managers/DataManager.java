@@ -35,10 +35,7 @@ public class DataManager {
     public void load() {
 
         if (!dataFile.exists()) {
-            throw new IllegalStateException(
-                    "ChunkRandomizer gamedata.yml fehlt: "
-                            + dataFile.getPath()
-            );
+            throw new IllegalStateException("ChunkRandomizer gamedata.yml missing: " + dataFile.getPath());
         }
 
         data = YamlConfiguration.loadConfiguration(dataFile);
@@ -55,9 +52,7 @@ public class DataManager {
         }
         if (changed) save();
 
-        plugin.getLogger().info(
-                "ChunkRandomizer: GameData geladen."
-        );
+        plugin.getLogger().info("ChunkRandomizer: GameData loaded.");
     }
 
     public void save() {
@@ -68,11 +63,7 @@ public class DataManager {
             data.save(dataFile);
 
         } catch (IOException ex) {
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "ChunkRandomizer: GameData konnte nicht gespeichert werden.",
-                    ex
-            );
+            plugin.getLogger().log(Level.SEVERE, "ChunkRandomizer: GameData could not be saved.", ex);
         }
     }
 
@@ -236,9 +227,7 @@ public class DataManager {
                      plugin.getResource(RESOURCE_PATH)) {
 
             if (input == null) {
-                plugin.getLogger().warning(
-                        "ChunkRandomizer: GameData-Resource nicht gefunden."
-                );
+                plugin.getLogger().warning("ChunkRandomizer: GameData resource not found.");
                 return;
             }
 
@@ -250,16 +239,10 @@ public class DataManager {
 
             load();
 
-            plugin.getLogger().info(
-                    "ChunkRandomizer: GameData zurückgesetzt."
-            );
+            plugin.getLogger().info("ChunkRandomizer: GameData reset.");
 
         } catch (IOException ex) {
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "ChunkRandomizer: GameData-Reset fehlgeschlagen.",
-                    ex
-            );
+            plugin.getLogger().log(Level.SEVERE, "ChunkRandomizer: GameData reset failed.", ex);
         }
     }
 

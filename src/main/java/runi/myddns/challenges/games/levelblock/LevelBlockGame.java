@@ -1,5 +1,6 @@
 package runi.myddns.challenges.games.levelblock;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -384,10 +385,18 @@ public class LevelBlockGame implements ChallengeGame {
             );
         }
 
-        Bukkit.getConsoleSender().sendMessage("");
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  LevelBlock - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                          loaded" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage("");
+        var miniMessage = MiniMessage.miniMessage();
+        var console = Bukkit.getConsoleSender();
+
+        console.sendMessage("");
+        console.sendMessage(miniMessage.deserialize(
+                "<gradient:#B8FF32:#2E7D32>  ═══════════════  LevelBlock - "
+                        + getDisplayVersion() + " ═══════════════</gradient>"
+        ));
+        console.sendMessage(miniMessage.deserialize(
+                "<gradient:#B8FF32:#2E7D32>                          loaded</gradient>"
+        ));
+        console.sendMessage("");
     }
 
     @Override

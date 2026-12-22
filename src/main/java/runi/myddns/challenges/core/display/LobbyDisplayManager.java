@@ -220,10 +220,7 @@ public class LobbyDisplayManager {
 
                 display.remove();
 
-                plugin.getLogger().warning(
-                        "Doppeltes Display entfernt: "
-                                + tag
-                );
+                plugin.getLogger().warning("Duplicate display removed: " + tag);
             }
         }
 
@@ -755,7 +752,7 @@ public class LobbyDisplayManager {
             gameNameDisplay = findTextDisplay(world, GAME_NAME_TAG);
 
             if (gameNameDisplay == null || !gameNameDisplay.isValid()) {
-                plugin.getLogger().warning("Game-Name-Display wurde nicht gefunden.");
+                plugin.getLogger().warning("Game name display not found.");
                 return;
             }
         }

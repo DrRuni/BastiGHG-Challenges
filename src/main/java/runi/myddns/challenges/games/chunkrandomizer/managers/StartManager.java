@@ -89,16 +89,9 @@ public class StartManager {
                 )
         );
 
-        plugin.getLogger().info(
-                "ChunkRandomizer gestartet | Spieler: "
-                        + (teleported + 1)
-                        + " | Welt: "
-                        + startLocation.getWorld().getName()
-                        + " | Chunk: "
-                        + (startLocation.getBlockX() >> 4)
-                        + ","
-                        + (startLocation.getBlockZ() >> 4)
-        );
+        plugin.getLogger().info("ChunkRandomizer started | Players: " + (teleported + 1)
+                + " | World: " + startLocation.getWorld().getName()
+                + " | Chunk: " + (startLocation.getBlockX() >> 4) + "," + (startLocation.getBlockZ() >> 4));
 
         return true;
     }
@@ -122,10 +115,7 @@ public class StartManager {
             if (world == null || !plugin.getGameWorldManager()
                     .isGameWorld(world, "chunkrandomizer")) {
 
-                plugin.getLogger().warning(
-                        "ChunkRandomizer: Gespeicherte Spielwelt nicht gefunden: "
-                                + worldName
-                );
+                plugin.getLogger().warning("ChunkRandomizer: Saved game world not found: " + worldName);
                 return false;
             }
 
@@ -139,9 +129,7 @@ public class StartManager {
                     centerZ,
                     size
             )) {
-                plugin.getLogger().warning(
-                        "ChunkRandomizer: WorldBorder konnte nicht wiederhergestellt werden."
-                );
+                plugin.getLogger().warning("ChunkRandomizer: World border could not be restored.");
                 return false;
             }
         }
@@ -149,11 +137,9 @@ public class StartManager {
         started = true;
         plugin.getGameStateManager().setStarted(true);
 
-        plugin.getLogger().info(
-                borderActive
-                        ? "ChunkRandomizer: Laufende Mob-Runde wiederhergestellt."
-                        : "ChunkRandomizer: Event fortgesetzt - Border bereits freigegeben."
-        );
+        plugin.getLogger().info(borderActive
+                ? "ChunkRandomizer: Active mob round restored."
+                : "ChunkRandomizer: Event resumed - border already released.");
 
         return true;
     }

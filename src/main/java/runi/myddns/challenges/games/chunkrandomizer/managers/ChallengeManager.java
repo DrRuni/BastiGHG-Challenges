@@ -118,9 +118,8 @@ public class ChallengeManager implements Listener {
         this.onNextChunk = onNextChunk;
 
         plugin.getLogger().info(String.format(
-                "ChunkRandomizer: %d Blocktypen | Chance pro Blocktyp: %.4f %%",
-                BLOCK_TYPES.length,
-                100.0 / BLOCK_TYPES.length
+                "ChunkRandomizer: %d block types | Chance per block type: %.4f %%",
+                BLOCK_TYPES.length, 100.0 / BLOCK_TYPES.length
         ));
     }
 
@@ -239,10 +238,8 @@ public class ChallengeManager implements Listener {
             }
         } catch (Exception ex) {
             processedChunks.remove(key);
-            plugin.getLogger().severe(
-                    "ChunkRandomizer: Fehler bei Chunk "
-                            + chunkX + ", " + chunkZ + ": " + ex.getMessage()
-            );
+            plugin.getLogger().severe("ChunkRandomizer: Error processing chunk "
+                    + chunkX + ", " + chunkZ + ": " + ex.getMessage());
             return;
         }
 
@@ -257,14 +254,8 @@ public class ChallengeManager implements Listener {
         double millis = (System.nanoTime() - start) / 1_000_000.0;
 
         plugin.getLogger().info(String.format(
-                "ChunkRandomizer | Welt: %s | Chunk: %d,%d | Block: %s | "
-                        + "Geändert: %d | Zeit: %.2f ms",
-                world.getName(),
-                chunkX,
-                chunkZ,
-                selected.name(),
-                changed,
-                millis
+                "ChunkRandomizer | World: %s | Chunk: %d,%d | Block: %s | Changed: %d | Time: %.2f ms",
+                world.getName(), chunkX, chunkZ, selected.name(), changed, millis
         ));
     }
 

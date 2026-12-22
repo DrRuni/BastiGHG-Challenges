@@ -70,7 +70,7 @@ public class ArenaConfig {
                 "games/mobarmybattle/" + ARENA_FILE_NAME,
                 false
         );
-            plugin.getLogger().info("[ArenaConfig] arena-koordinaten.yml wurde erstellt.");
+            plugin.getLogger().info("[ArenaConfig] arena-koordinaten.yml created.");
         }
 
         arenaConfig = YamlConfiguration.loadConfiguration(arenaFile);
@@ -89,14 +89,14 @@ public class ArenaConfig {
 
         if (fallback == null) {
             activeArenaId = null;
-            plugin.getLogger().severe("[ArenaConfig] Keine Arena in arena-koordinaten.yml gefunden!");
+            plugin.getLogger().severe("[ArenaConfig] No arena found in arena-koordinaten.yml!");
             return;
         }
 
         activeArenaId = fallback.toLowerCase(Locale.ROOT);
         saveActiveArenaId();
 
-        plugin.getLogger().warning("[ArenaConfig] Keine gültige aktive Arena gefunden. Fallback gesetzt: " + activeArenaId);
+        plugin.getLogger().warning("[ArenaConfig] No valid active arena found. Fallback set: " + activeArenaId);
     }
 
     private void loadActiveArena() {
@@ -108,29 +108,27 @@ public class ArenaConfig {
         activeArena = loadArenaData(activeArenaId);
 
         if (activeArena == null) {
-            plugin.getLogger().severe(
-                    "[ArenaConfig] Aktive Arena konnte nicht geladen werden: " + activeArenaId
-            );
+            plugin.getLogger().severe("[ArenaConfig] Active arena could not be loaded: " + activeArenaId);
         }
     }
 
     public boolean setActiveArena(String arenaId) {
         if (arenaId == null || arenaId.isBlank()) {
-            plugin.getLogger().warning("[ArenaConfig] Arena-ID ist leer.");
+            plugin.getLogger().warning("[ArenaConfig] Arena ID is empty.");
             return false;
         }
 
         String id = arenaId.toLowerCase(Locale.ROOT);
 
         if (!arenaExists(id)) {
-            plugin.getLogger().warning("[ArenaConfig] Arena existiert nicht: " + id);
+            plugin.getLogger().warning("[ArenaConfig] Arena does not exist: " + id);
             return false;
         }
 
         ArenaData newArena = loadArenaData(id);
 
         if (newArena == null) {
-            plugin.getLogger().warning("[ArenaConfig] Arena konnte nicht geladen werden: " + id);
+            plugin.getLogger().warning("[ArenaConfig] Arena could not be loaded: " + id);
             return false;
         }
 
@@ -152,7 +150,7 @@ public class ArenaConfig {
         ConfigurationSection sec = arenaConfig.getConfigurationSection("arenas." + arenaId);
 
         if (sec == null) {
-            plugin.getLogger().warning("[ArenaConfig] Keine Daten für Arena gefunden: " + arenaId);
+            plugin.getLogger().warning("[ArenaConfig] No data found for arena: " + arenaId);
             return null;
         }
 
@@ -176,7 +174,7 @@ public class ArenaConfig {
         World world = Bukkit.getWorld(worldName);
 
         if (world == null) {
-            plugin.getLogger().warning("[ArenaConfig] Welt nicht geladen: " + worldName + " für Arena " + arenaId);
+            plugin.getLogger().warning("[ArenaConfig] World not loaded: " + worldName + " for arena " + arenaId);
             return null;
         }
 

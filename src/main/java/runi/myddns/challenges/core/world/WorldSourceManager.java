@@ -50,7 +50,7 @@ public class WorldSourceManager {
         if (rot && rotNether && blau && blauNether) return;
 
         if (rot || rotNether || blau || blauNether) {
-            plugin.getLogger().warning("MobArmyBattle-Teamwelten sind nur teilweise vorhanden. Automatische Neuerstellung wird übersprungen.");
+            plugin.getLogger().warning("Some MobArmyBattle team worlds are missing. Automatic regeneration skipped.");
             return;
         }
 
@@ -65,7 +65,7 @@ public class WorldSourceManager {
     public void prepareWorld(GameWorldDefinition definition) {
         if (worldExists(definition)) return;
 
-        plugin.getLogger().info("Bereite Welt vor: " + definition.worldName());
+        plugin.getLogger().info("Preparing world: " + definition.worldName());
 
         if (definition.isZip()) {
             extractWorld(definition);
@@ -114,13 +114,13 @@ public class WorldSourceManager {
         String resourcePath = definition.zipFile();
 
         if (resourcePath == null || resourcePath.isBlank()) {
-            plugin.getLogger().warning("Keine ZIP-Resource für Welt definiert: " + definition.worldName());
+            plugin.getLogger().warning("No ZIP resource defined for world: " + definition.worldName());
             return;
         }
 
         try (InputStream resourceStream = plugin.getResource(resourcePath)) {
             if (resourceStream == null) {
-                plugin.getLogger().warning("ZIP-Resource nicht gefunden: " + resourcePath);
+                plugin.getLogger().warning("ZIP resource not found: " + resourcePath);
                 return;
             }
 
@@ -130,14 +130,12 @@ public class WorldSourceManager {
                     definition.worldName()
             );
 
-            Bukkit.getConsoleSender().sendMessage(
-                    ConsoleColor.LIME +
-                            "        Welt - '" + definition.worldName() + "' wurde aus ZIP erstellt!" +
-                            ConsoleColor.RESET
-            );
+            Bukkit.getConsoleSender().sendMessage(ConsoleColor.LIME
+                    + "        World - '" + definition.worldName() + "' created from ZIP!"
+                    + ConsoleColor.RESET);
 
         } catch (IOException ex) {
-            plugin.getLogger().severe("Fehler beim Entpacken der Welt " + definition.worldName() + ": " + ex.getMessage());
+            plugin.getLogger().severe("Error extracting world " + definition.worldName() + ": " + ex.getMessage());
         }
     }
 
@@ -166,7 +164,7 @@ public class WorldSourceManager {
                 Path target = normalizedTarget.resolve(relativePath).normalize();
 
                 if (!target.startsWith(normalizedTarget)) {
-                    throw new IOException("Ungültiger ZIP-Eintrag: " + entry.getName());
+                    throw new IOException("Invalid ZIP entry: " + entry.getName());
                 }
 
                 if (entry.isDirectory()) {
@@ -189,12 +187,12 @@ public class WorldSourceManager {
         File dimensionFolder = getDimensionWorldFolder(definition);
 
         if (legacyFolder.exists() && !deleteFolder(legacyFolder)) {
-            plugin.getLogger().warning("Legacy-Weltordner konnte nicht gelöscht werden: " + legacyFolder.getPath());
+            plugin.getLogger().warning("Legacy world folder could not be deleted: " + legacyFolder.getPath());
             return false;
         }
 
         if (dimensionFolder.exists() && !deleteFolder(dimensionFolder)) {
-            plugin.getLogger().warning("Dimensions-Weltordner konnte nicht gelöscht werden: " + dimensionFolder.getPath());
+            plugin.getLogger().warning("Dimension world folder could not be deleted: " + dimensionFolder.getPath());
             return false;
         }
 
@@ -206,7 +204,7 @@ public class WorldSourceManager {
         World loadedWorld = Bukkit.getWorld(definition.worldName());
 
         if (loadedWorld != null && !Bukkit.unloadWorld(loadedWorld, false)) {
-            plugin.getLogger().warning("Welt konnte nicht entladen werden: " + definition.worldName());
+            plugin.getLogger().warning("World could not be unloaded: " + definition.worldName());
             return false;
         }
 
@@ -218,7 +216,7 @@ public class WorldSourceManager {
 
     public void generateWorld(GameWorldDefinition definition, long seed) {
         if (!definition.isGenerated()) {
-            plugin.getLogger().warning("Welt ist keine GENERATED-Welt: " + definition.worldName());
+            plugin.getLogger().warning("World is not a GENERATED world: " + definition.worldName());
             return;
         }
 
@@ -233,20 +231,18 @@ public class WorldSourceManager {
         World world = creator.createWorld();
 
         if (world == null) {
-            plugin.getLogger().warning("Welt konnte nicht erstellt werden: " + definition.worldName());
+            plugin.getLogger().warning("World could not be created: " + definition.worldName());
             return;
         }
 
         world.save();
 
-        Bukkit.getConsoleSender().sendMessage(
-                ConsoleColor.LIME +
-                        "        Welt - '" + definition.worldName() + "' wurde erstellt!" +
-                        ConsoleColor.RESET
-        );
+        Bukkit.getConsoleSender().sendMessage(ConsoleColor.LIME
+                + "        World - '" + definition.worldName() + "' created!"
+                + ConsoleColor.RESET);
 
         if (!Bukkit.unloadWorld(world, true)) {
-            plugin.getLogger().warning("Welt konnte nach der Erstellung nicht entladen werden: " + definition.worldName());
+            plugin.getLogger().warning("World could not be unloaded after creation: " + definition.worldName());
         }
     }
 
@@ -254,7 +250,7 @@ public class WorldSourceManager {
         World loadedWorld = Bukkit.getWorld(definition.worldName());
 
         if (loadedWorld != null && !Bukkit.unloadWorld(loadedWorld, false)) {
-            plugin.getLogger().warning("Welt konnte nicht entladen werden: " + definition.worldName());
+            plugin.getLogger().warning("World could not be unloaded: " + definition.worldName());
             return false;
         }
 

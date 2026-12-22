@@ -25,9 +25,7 @@ public class ResetManager {
         File file = new File(game.getDataFolder(), "spawns.yml");
 
         if (!file.isFile()) {
-            game.getPlugin().getLogger().warning(
-                    "MobArmyBattle Reset: spawns.yml nicht gefunden."
-            );
+            game.getPlugin().getLogger().warning("MobArmyBattle Reset: spawns.yml not found.");
             return;
         }
 
@@ -37,9 +35,7 @@ public class ResetManager {
         String worldName = config.getString("wave-auswahl.world");
 
         if (worldName == null) {
-            game.getPlugin().getLogger().warning(
-                    "MobArmyBattle Reset: Waveauswahl-Welt fehlt."
-            );
+            game.getPlugin().getLogger().warning("MobArmyBattle Reset: Wave selection world missing.");
             return;
         }
 

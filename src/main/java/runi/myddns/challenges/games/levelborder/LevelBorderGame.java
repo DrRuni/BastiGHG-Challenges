@@ -1,5 +1,6 @@
 package runi.myddns.challenges.games.levelborder;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -277,10 +278,18 @@ public class LevelBorderGame implements ChallengeGame {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
         }
 
-        Bukkit.getConsoleSender().sendMessage("");
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  LevelBorder - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                             loaded" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage("");
+        var miniMessage = MiniMessage.miniMessage();
+        var console = Bukkit.getConsoleSender();
+
+        console.sendMessage("");
+        console.sendMessage(miniMessage.deserialize(
+                "<gradient:#7FD8FF:#1E3A5A>  ═══════════════  LevelBorder - "
+                        + getDisplayVersion() + " ═══════════════</gradient>"
+        ));
+        console.sendMessage(miniMessage.deserialize(
+                "<gradient:#7FD8FF:#1E3A5A>                             loaded</gradient>"
+        ));
+        console.sendMessage("");
     }
 
     @Override
@@ -437,9 +446,7 @@ public class LevelBorderGame implements ChallengeGame {
                 .resetFileToDefault("games/levelborder/gamedata.yml", false);
 
         if (!success) {
-            throw new IllegalStateException(
-                    "LevelBorder gamedata.yml konnte nicht zurückgesetzt werden."
-            );
+            throw new IllegalStateException("LevelBorder gamedata.yml could not be reset.");
         }
 
         dataManager.reload();
@@ -449,7 +456,7 @@ public class LevelBorderGame implements ChallengeGame {
 
         if (!new PluginFileManager(plugin).backupFile(
                 "games/levelborder/gamedata.yml")) {
-            throw new IllegalStateException("LevelBorder-Backup fehlgeschlagen.");
+            throw new IllegalStateException("LevelBorder backup failed.");
         }
 
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -472,7 +479,7 @@ public class LevelBorderGame implements ChallengeGame {
 
         if (!new PluginFileManager(plugin).backupFile(
                 "games/levelborder/gamedata.yml")) {
-            throw new IllegalStateException("LevelBorder-Backup fehlgeschlagen.");
+            throw new IllegalStateException("LevelBorder backup failed.");
         }
 
         scoreboardManager.reset();

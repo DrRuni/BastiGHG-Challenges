@@ -85,9 +85,7 @@ public class BlockRandomizerManager implements Listener {
             List<Material> allowedMaterials = getAllowedDroppableMaterials();
 
             if (allowedMaterials.isEmpty()) {
-                game.getPlugin().getLogger().warning(
-                        "Keine erlaubten Randomizer-Drops verfügbar!"
-                );
+                game.getPlugin().getLogger().warning("No eligible randomizer drops available!");
                 return null;
             }
 
@@ -174,7 +172,7 @@ public class BlockRandomizerManager implements Listener {
                 if (material != null && material.isItem() && material != Material.AIR) {
                     droppableMaterials.add(material);
                 } else {
-                    game.getPlugin().getLogger().warning("Ungültiges Material in der Konfiguration: " + materialName);
+                    game.getPlugin().getLogger().warning("Invalid material in configuration: " + materialName);
                 }
             }
         } else {
@@ -192,7 +190,7 @@ public class BlockRandomizerManager implements Listener {
                         materialName.toUpperCase(Locale.ROOT)
                 );
         if (material == null) {
-            game.getPlugin().getLogger().warning("Ungültiges Material in der Konfiguration: " + materialName);
+            game.getPlugin().getLogger().warning("Invalid material in configuration: " + materialName);
         }
         return material;
     }

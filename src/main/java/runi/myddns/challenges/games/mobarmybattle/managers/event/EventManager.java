@@ -40,7 +40,7 @@ public class EventManager {
     public void startEvent() {
 
         if (eventHandlingDisabled) {
-            game.getPlugin().getLogger().info("⏹️ EventHandling deaktiviert – EventStart unterbunden.");
+            game.getPlugin().getLogger().info("⏹️ Event handling disabled – event start prevented.");
             return;
         }
 

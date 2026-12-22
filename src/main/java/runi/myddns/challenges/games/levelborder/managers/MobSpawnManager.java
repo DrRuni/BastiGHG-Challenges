@@ -38,7 +38,7 @@ public class MobSpawnManager {
         stop();
 
         if (!game.getConfig().getBoolean("mob-spawning.enabled", true)) {
-            game.getPlugin().getLogger().info("LevelBorder MobSpawning ist deaktiviert.");
+            game.getPlugin().getLogger().info("LevelBorder mob spawning is disabled.");
             return;
         }
 

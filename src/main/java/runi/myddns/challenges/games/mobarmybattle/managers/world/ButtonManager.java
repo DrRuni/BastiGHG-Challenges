@@ -41,11 +41,7 @@ public class ButtonManager implements Listener {
         World pluginWorld = Bukkit.getWorld(WORLD_LOBBY);
 
         if (pluginWorld == null) {
-            game.getPlugin()
-                    .getLogger()
-                    .warning(
-                            "❗ " + WORLD_LOBBY + " ist nicht geladen!"
-                    );
+            game.getPlugin().getLogger().warning("❗ " + WORLD_LOBBY + " is not loaded!");
             return;
         }
 

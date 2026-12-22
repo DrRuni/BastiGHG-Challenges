@@ -174,15 +174,10 @@ public class PlayerListener implements Listener {
 
         Location loc = event.getLocation();
 
-        Bukkit.getConsoleSender().sendMessage(
-                ConsoleColor.DARK_RED + "[VanillaSpawn] "
-                        + event.getEntityType()
-                        + " bei X:" + loc.getBlockX()
-                        + " Y:" + loc.getBlockY()
-                        + " Z:" + loc.getBlockZ()
-                        + " Welt:" + loc.getWorld().getName()
-                        + ConsoleColor.RESET
-        );
+        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_RED + "[VanillaSpawn] "
+                + event.getEntityType() + " at X:" + loc.getBlockX()
+                + " Y:" + loc.getBlockY() + " Z:" + loc.getBlockZ()
+                + " World:" + loc.getWorld().getName() + ConsoleColor.RESET);
     }
 
     public void showWelcomeSequence(Player player) {

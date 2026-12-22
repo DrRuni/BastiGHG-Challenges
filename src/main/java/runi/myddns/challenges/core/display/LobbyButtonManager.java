@@ -446,12 +446,7 @@ public class LobbyButtonManager implements Listener {
 
         if (display == null) {
 
-            plugin.getLogger().warning(
-                    "Button-TextDisplay "
-                            + index
-                            + " wurde nicht gefunden."
-            );
-
+            plugin.getLogger().warning("Button TextDisplay " + index + " was not found.");
             return;
         }
 

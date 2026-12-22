@@ -33,9 +33,7 @@ public class GameTimerManager {
             Runnable saveData
     ) {
         if ((sharedData == null) != (saveData == null)) {
-            throw new IllegalArgumentException(
-                    "Datenquelle und Speicherfunktion nur gemeinsam angeben"
-            );
+            throw new IllegalArgumentException("Data source and save function must be provided together.");
         }
 
         this.plugin = plugin;

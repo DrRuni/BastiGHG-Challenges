@@ -33,9 +33,7 @@ public class ServerIconManager implements Listener {
                      plugin.getResource("server-icon.png")) {
 
             if (inputStream == null) {
-                plugin.getLogger().warning(
-                        "server-icon.png wurde nicht in resources gefunden."
-                );
+                plugin.getLogger().warning("server-icon.png was not found in resources.");
                 return;
             }
 
@@ -43,9 +41,7 @@ public class ServerIconManager implements Listener {
                     ImageIO.read(inputStream);
 
             if (original == null) {
-                plugin.getLogger().warning(
-                        "server-icon.png konnte nicht gelesen werden."
-                );
+                plugin.getLogger().warning("server-icon.png could not be read.");
                 return;
             }
 
@@ -92,11 +88,7 @@ public class ServerIconManager implements Listener {
 
         } catch (Exception exception) {
 
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "Server-Icon konnte nicht geladen werden.",
-                    exception
-            );
+            plugin.getLogger().log(Level.SEVERE, "Server icon could not be loaded.", exception);
         }
     }
 

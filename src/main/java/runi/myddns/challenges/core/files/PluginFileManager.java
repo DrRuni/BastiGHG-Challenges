@@ -166,9 +166,7 @@ public final class PluginFileManager {
         );
 
         if (!allowed) {
-            plugin.getLogger().warning(
-                    "Datei-Reset nicht erlaubt: " + relativePath
-            );
+            plugin.getLogger().warning("File reset not allowed: " + relativePath);
             return false;
         }
 
@@ -178,9 +176,7 @@ public final class PluginFileManager {
         try (InputStream input = plugin.getResource(relativePath)) {
 
             if (input == null) {
-                plugin.getLogger().severe(
-                        "Originaldatei fehlt in der JAR: " + relativePath
-                );
+                plugin.getLogger().severe("Original file missing from JAR: " + relativePath);
                 return false;
             }
 
@@ -196,18 +192,12 @@ public final class PluginFileManager {
 
             safeWrite(target, original);
 
-            plugin.getLogger().info(
-                    "Originaldatei wiederhergestellt: " + relativePath
-            );
+            plugin.getLogger().info("Original file restored: " + relativePath);
 
             return true;
 
         } catch (IOException e) {
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "Fehler beim Zurücksetzen: " + relativePath,
-                    e
-            );
+            plugin.getLogger().log(Level.SEVERE, "Error resetting file: " + relativePath, e);
             return false;
         }
     }

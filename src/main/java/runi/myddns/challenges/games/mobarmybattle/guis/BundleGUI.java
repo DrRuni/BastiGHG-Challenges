@@ -70,18 +70,11 @@ public class BundleGUI {
 
                 config.save(dataFile);
 
-                game.getPlugin().getLogger().info(
-                        "Team " + team + " wurde gespeichert."
-                );
+                game.getPlugin().getLogger().info("Team " + team + " saved.");
 
             } catch (IOException e) {
 
-                game.getPlugin().getLogger().severe(
-                        "Fehler beim Speichern des Inventars für Team "
-                                + team
-                                + ": "
-                                + e.getMessage()
-                );
+                game.getPlugin().getLogger().severe("Error saving inventory for team " + team + ": " + e.getMessage());
             }
         }
     }

@@ -41,10 +41,7 @@ public class PlayerGameDataManager {
                 );
 
         if (!playerDataFolder.exists() && !playerDataFolder.mkdirs()) {
-            plugin.getLogger().severe(
-                    "Spielerdaten-Ordner konnte nicht erstellt werden: "
-                            + playerDataFolder.getPath()
-            );
+            plugin.getLogger().severe("Player data folder could not be created: " + playerDataFolder.getPath());
         }
 
         this.enderChestManager =
@@ -237,11 +234,7 @@ public class PlayerGameDataManager {
 
             if (!file.delete()) {
 
-                plugin.getLogger()
-                        .warning(
-                                "Playerdaten konnten nicht gelöscht werden: "
-                                        + file.getName()
-                        );
+                plugin.getLogger().warning("Player data could not be deleted: " + file.getName());
             }
         }
     }
@@ -346,10 +339,7 @@ public class PlayerGameDataManager {
                 );
 
         if (file != null && !file.delete()) {
-            plugin.getLogger().warning(
-                    "Spielerdaten konnten nicht gelöscht werden: "
-                            + file.getAbsolutePath()
-            );
+            plugin.getLogger().warning("Player data could not be deleted: " + file.getAbsolutePath());
         }
     }
 
@@ -429,12 +419,8 @@ public class PlayerGameDataManager {
                 || armor == null
                 || enderchest == null) {
 
-            plugin.getLogger().severe(
-                    "Spielerdaten beschädigt oder unvollständig: "
-                            + player.getName()
-                            + " / " + gameId
-                            + " - Inventar bleibt erhalten!"
-            );
+            plugin.getLogger().severe("Player data corrupted or incomplete: "
+                    + player.getName() + " / " + gameId + " - Inventory preserved!");
 
             return false;
         }
@@ -444,9 +430,7 @@ public class PlayerGameDataManager {
         if (effects != null) {
             for (Object object : effects) {
                 if (!(object instanceof PotionEffect)) {
-                    plugin.getLogger().severe(
-                            "Ungültige Potion-Effekte: " + file.getName()
-                    );
+                    plugin.getLogger().severe("Invalid potion effects: " + file.getName());
                     return false;
                 }
             }
@@ -457,9 +441,7 @@ public class PlayerGameDataManager {
 
         if (config.contains("inventory.offhand")
                 && offhand == null) {
-            plugin.getLogger().severe(
-                    "Ungültiges Offhand-Item: " + file.getName()
-            );
+            plugin.getLogger().severe("Invalid offhand item: " + file.getName());
             return false;
         }
 
@@ -472,9 +454,7 @@ public class PlayerGameDataManager {
         );
 
         if (!Double.isFinite(health) || health < 0) {
-            plugin.getLogger().severe(
-                    "Ungültige Lebenspunkte: " + file.getName()
-            );
+            plugin.getLogger().severe("Invalid health value: " + file.getName());
             return false;
         }
 
@@ -665,12 +645,7 @@ public class PlayerGameDataManager {
 
             } catch (IOException exception) {
 
-                plugin.getLogger().log(
-                        Level.SEVERE,
-                        "Gespeicherte Spielerposition konnte nicht gelöscht werden: "
-                                + file.getName(),
-                        exception
-                );
+                plugin.getLogger().log(Level.SEVERE, "Saved player position could not be deleted: " + file.getName(), exception);
             }
         }
     }
@@ -801,10 +776,7 @@ public class PlayerGameDataManager {
                 );
 
         if (!gameFolder.exists() && !gameFolder.mkdirs()) {
-            plugin.getLogger().severe(
-                    "Spielerdaten-Ordner konnte nicht erstellt werden: "
-                            + gameFolder.getAbsolutePath()
-            );
+            plugin.getLogger().severe("Player data folder could not be created: " + gameFolder.getAbsolutePath());
         }
 
         return gameFolder;

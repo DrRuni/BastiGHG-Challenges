@@ -511,12 +511,8 @@ public final class RespawnManager implements Listener {
         world.getBlockAt(x, y + 1, z)
                 .setType(Material.AIR, false);
 
-        plugin.getLogger().warning(
-                "RespawnManager: Notfall-Spawn erstellt in "
-                        + world.getName()
-                        + " | Chunk: "
-                        + chunkX + ", " + chunkZ
-        );
+        plugin.getLogger().warning("RespawnManager: Fallback spawn created in " + world.getName()
+                + " | Chunk: " + chunkX + ", " + chunkZ);
 
         return new Location(
                 world,

@@ -99,19 +99,13 @@ public class MobManager implements Listener {
 
         if (type == null) {
 
-            plugin.getLogger().warning(
-                    "ChunkRandomizer: Kein zulässiger Challenge-Mob verfügbar!"
-            );
+            plugin.getLogger().warning("ChunkRandomizer: No eligible challenge mob available!");
 
             return false;
         }
 
         return spawnInChunk(chunkLocation, type, preparedLocation);
     }
-
-    // ============================================================
-    // SPAWN IM CHUNK
-    // ============================================================
 
     private boolean spawnInChunk(
             Location chunkLocation,
@@ -159,9 +153,7 @@ public class MobManager implements Listener {
         }
 
         if (spawnLocation == null) {
-            plugin.getLogger().warning(
-                    "ChunkRandomizer: Kein geeigneter Mob-Spawn gefunden."
-            );
+            plugin.getLogger().warning("ChunkRandomizer: No suitable mob spawn location found.");
             return false;
         }
 
@@ -205,9 +197,7 @@ public class MobManager implements Listener {
                 40L
         );
 
-        plugin.getLogger().info(
-                "ChunkRandomizer: Challenge-Mob gespawnt: " + type
-        );
+        plugin.getLogger().info("ChunkRandomizer: Challenge mob spawned: " + type);
 
         return true;
     }
@@ -378,7 +368,7 @@ public class MobManager implements Listener {
                 feet.setType(Material.AIR, false);
                 head.setType(Material.AIR, false);
                 above.setType(Material.AIR, false);
-                plugin.getLogger().warning("ChunkRandomizer: Notfall-Mob-Spawn erstellt.");
+                plugin.getLogger().warning("ChunkRandomizer: Fallback mob spawn created.");
                 return new Location(world, x + 0.5, y, z + 0.5);
             }
         }
@@ -435,21 +425,16 @@ public class MobManager implements Listener {
         data.set("mob.uuid", "");
         data.set("mob.type", "");
 
-        // Fortschritt der Challenge erhöhen
         dataManager.incrementCompletedMobs();
 
-        plugin.getLogger().info(
-                "ChunkRandomizer: Challenge-Mob erledigt."
-        );
+        plugin.getLogger().info("ChunkRandomizer: Challenge mob defeated.");
 
-        // WorldBorder freigeben
         onMobDefeated.run();
     }
 
     // ============================================================
     // WIEDERHERSTELLUNG
     // ============================================================
-
     public boolean restoreMob() {
 
         if (!startManager.isStarted()) return false;
@@ -513,9 +498,7 @@ public class MobManager implements Listener {
         try {
             type = EntityType.valueOf(typeName);
         } catch (IllegalArgumentException ex) {
-            plugin.getLogger().warning(
-                    "ChunkRandomizer: Ungültiger Mob-Typ: " + typeName
-            );
+            plugin.getLogger().warning("ChunkRandomizer: Invalid mob type: " + typeName);
             return false;
         }
 

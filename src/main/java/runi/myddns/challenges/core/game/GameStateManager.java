@@ -77,11 +77,7 @@ public class GameStateManager {
 
         } catch (IOException exception) {
 
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "Fehler beim Speichern der Datei game-state.yml",
-                    exception
-            );
+            plugin.getLogger().log(Level.SEVERE, "Error saving game-state.yml", exception);
         }
     }
 }

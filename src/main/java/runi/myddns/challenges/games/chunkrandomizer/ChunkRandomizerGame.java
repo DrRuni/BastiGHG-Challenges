@@ -1,5 +1,6 @@
 package runi.myddns.challenges.games.chunkrandomizer;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -169,10 +170,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
                             plugin.getGameWorldManager().getDefinitions(getId())) {
 
                         if (Bukkit.getWorld(definition.worldName()) == null) {
-                            throw new IllegalStateException(
-                                    "Welt konnte nicht geladen werden: "
-                                            + definition.worldName()
-                            );
+                            throw new IllegalStateException("World could not be loaded: " + definition.worldName());
                         }
                     }
                 },
@@ -244,9 +242,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
     private void restoreChallengeState() {
         if (borderManager.isActive() && !mobManager.restoreMob()) {
-            plugin.getLogger().warning(
-                    "ChunkRandomizer: Challenge-Mob konnte nicht wiederhergestellt werden!"
-            );
+            plugin.getLogger().warning("ChunkRandomizer: Challenge mob could not be restored!");
         }
     }
 
@@ -257,10 +253,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         World world = plugin.getGameWorldManager().loadWorld(definition);
 
         if (world == null) {
-            throw new IllegalStateException(
-                    "Welt konnte nicht geladen werden: "
-                            + definition.worldName()
-            );
+            throw new IllegalStateException("World could not be loaded: " + definition.worldName());
         }
 
         int centerX = world.getSpawnLocation().getBlockX() >> 4;
@@ -334,16 +327,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
         } catch (Exception ex) {
             loading = false;
 
-            plugin.getLobbyDisplayManager().setLoadStatus(
-                    "ChunkRandomizer: Ladefehler",
-                    0xFF3333
-            );
+            plugin.getLobbyDisplayManager().setLoadStatus("ChunkRandomizer: Loading failed", 0xFF3333);
 
-            plugin.getLogger().log(
-                    Level.SEVERE,
-                    "ChunkRandomizer Ladefehler: " + status,
-                    ex
-            );
+            plugin.getLogger().log(Level.SEVERE, "ChunkRandomizer loading failed: " + status, ex);
 
             shutdown();
 
@@ -387,20 +373,18 @@ public class ChunkRandomizerGame implements ChallengeGame {
             );
         }
 
-        Bukkit.getConsoleSender().sendMessage("");
-        Bukkit.getConsoleSender().sendMessage(
-                ConsoleColor.DARK_GOLDEN_LIME
-                        + "  ═══════════════  ChunkRandomizer - "
-                        + getDisplayVersion()
-                        + " ═══════════════"
-                        + ConsoleColor.RESET
-        );
-        Bukkit.getConsoleSender().sendMessage(
-                ConsoleColor.DARK_GOLDEN_LIME
-                        + "                          loaded"
-                        + ConsoleColor.RESET
-        );
-        Bukkit.getConsoleSender().sendMessage("");
+        var miniMessage = MiniMessage.miniMessage();
+        var console = Bukkit.getConsoleSender();
+
+        console.sendMessage("");
+        console.sendMessage(miniMessage.deserialize(
+                "<gradient:#FFAA00:#FF4500>  ═══════════════  ChunkRandomizer - "
+                        + getDisplayVersion() + " ═══════════════</gradient>"
+        ));
+        console.sendMessage(miniMessage.deserialize(
+                "<gradient:#FFAA00:#FF4500>                          loaded</gradient>"
+        ));
+        console.sendMessage("");
     }
 
     @Override
