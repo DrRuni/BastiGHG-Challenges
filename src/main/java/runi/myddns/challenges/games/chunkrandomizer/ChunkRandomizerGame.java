@@ -1,5 +1,6 @@
 package runi.myddns.challenges.games.chunkrandomizer;
 
+import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -27,6 +28,7 @@ import static runi.myddns.challenges.core.utils.DisplayColor.CR_TIMER_COLORS;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -627,21 +629,63 @@ public class ChunkRandomizerGame implements ChallengeGame {
         );
     }
 
-    public void onPortalArrival(Location arrival) {
+    public void onPortalArrival(Player player) {
 
         if (!isLoaded()) return;
         if (!startManager.isStarted()) return;
         if (!dataManager.isStarted()) return;
 
-        // Laufende Challenge beibehalten
+        Location arrival = player.getLocation();
+
         if (borderManager.isActive()) {
 
             borderManager.activatePortalBorder(arrival);
 
+            var data = dataManager.getData();
+
+            String mobWorld = data.getString("border.world", "");
+
+            if (data.getBoolean("mob.active", false)
+                    && !mobWorld.equals(arrival.getWorld().getName())) {
+
+                String dimension = languageManager.get(
+                        mobWorld.equals(
+                                GameWorldDefinition.CHUNK_RANDOMIZER_NETHER.worldName()
+                        )
+                                ? "portal-listener.dimension.nether"
+                                : "portal-listener.dimension.overworld"
+                );
+
+                player.showTitle(
+                        Title.title(
+                                languageManager.getComponent(
+                                        "portal-listener.title"
+                                ),
+                                languageManager.getComponent(
+                                        "portal-listener.subtitle",
+                                        "dimension",
+                                        dimension
+                                ),
+                                Title.Times.times(
+                                        Duration.ofMillis(250),
+                                        Duration.ofSeconds(6),
+                                        Duration.ofMillis(500)
+                                )
+                        )
+                );
+
+                player.sendMessage(
+                        languageManager.getComponent(
+                                "portal-listener.active-mob",
+                                "dimension",
+                                dimension
+                        )
+                );
+            }
+
             return;
         }
 
-        // Neue Challenge im tatsächlichen Ankunfts-Chunk
         startNextChunk(arrival);
     }
 

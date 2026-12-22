@@ -47,8 +47,7 @@ public final class PortalListener implements Listener {
         World expected = pendingArrivals.remove(player.getUniqueId());
         if (expected == null || expected != player.getWorld() || !isChallengePortalWorld(event.getFrom())) return;
 
-        Location arrival = player.getLocation();
-        game.onPortalArrival(arrival);
+        game.onPortalArrival(player);
     }
 
     @EventHandler

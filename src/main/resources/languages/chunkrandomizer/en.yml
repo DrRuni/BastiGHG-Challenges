@@ -107,6 +107,14 @@ player-listener:
     name: "ChunkRandomizer"
     message: "Welcome to ChunkRandomizer!"
 
+portal-listener:
+  title: "<gradient:#FFAA00:#FF4500><bold>Mob still active!</bold></gradient>"
+  subtitle: "<gold>Defeat the mob %dimension% first!"
+  active-mob: "<yellow>⚠ Defeat the Challenge Mob %dimension% before continuing here!"
+  dimension:
+    overworld: "in the Overworld"
+    nether: "in the Nether"
+
 start-manager:
   already-started: "<red>ChunkRandomizer has already been started."
   invalid-world: "<red>ChunkRandomizer cannot be started in the End."
