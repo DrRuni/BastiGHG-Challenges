@@ -115,6 +115,15 @@
                     <include>**/*</include>
                 </includes>
             </resource>
+
+            <resource>
+                <directory>docs/game-readmes</directory>
+                <targetPath>docs/game-readmes</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>README-*.md</include>
+                </includes>
+            </resource>
         </resources>
     </build>
 

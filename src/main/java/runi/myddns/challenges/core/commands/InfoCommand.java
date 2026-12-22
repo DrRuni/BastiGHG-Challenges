@@ -102,14 +102,12 @@ public class InfoCommand implements CommandExecutor, TabCompleter {
             return List.of();
         }
 
-        List<String> games =
-                new ArrayList<>(
-                        List.of(
-                                "mobarmybattle",
-                                "levelborder",
-                                "levelblock"
-                        )
-                );
+        List<String> games = new ArrayList<>(List.of(
+                "mobarmybattle",
+                "levelborder",
+                "levelblock",
+                "chunkrandomizer"
+        ));
 
         String input =
                 args[0].toLowerCase();

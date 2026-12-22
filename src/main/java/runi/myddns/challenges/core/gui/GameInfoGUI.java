@@ -93,7 +93,7 @@ public class GameInfoGUI implements Listener {
                         DESCRIPTION_LINE_LENGTH
                 ),
                 DESCRIPTION_LINES_PER_BUTTON,
-                new int[]{10}
+                new int[]{10, 19, 28}
         );
 
         addSectionButtons(
@@ -109,7 +109,7 @@ public class GameInfoGUI implements Listener {
                         FEATURE_LINE_LENGTH
                 ),
                 FEATURES_LINES_PER_BUTTON,
-                new int[]{13, 14}
+                new int[]{13, 14, 22, 23}
         );
 
         addSectionButtons(

@@ -1,5 +1,6 @@
 package runi.myddns.challenges.core.game.info;
 
+import org.bukkit.configuration.file.YamlConfiguration;
 import runi.myddns.challenges.ChallengeMain;
 
 import java.io.BufferedReader;
@@ -44,8 +45,10 @@ public class GameInfoManager {
                 continue;
             }
 
-            if (!line.isBlank()) {
-                result.add(cleanLine(line));
+            String text = cleanLine(line);
+
+            if (!text.isBlank()) {
+                result.add(text);
             }
         }
 
@@ -53,34 +56,34 @@ public class GameInfoManager {
     }
 
     public List<String> getFeatures(String gameId) {
-        return getSection(
-                gameId,
-                "Features"
-        );
+        return getSection(gameId, isGerman() ? "Funktionen" : "Features");
     }
 
     public List<String> getCommands(String gameId) {
-        return getSection(
-                gameId,
-                "Commands"
-        );
+        return getSection(gameId, isGerman() ? "Befehle" : "Commands");
+    }
+
+    private boolean isGerman() {
+        return plugin.getLanguageManager()
+                .getCurrentLanguage().equalsIgnoreCase("de");
     }
 
     public String getVersion(String gameId) {
 
-        List<String> lines =
-                getSection(
-                        gameId,
-                        "Current Version"
-                );
+        try (InputStream stream = plugin.getResource("plugin.yml")) {
 
-        if (lines.isEmpty()) {
+            if (stream == null) return "Unknown";
+
+            var config = YamlConfiguration.loadConfiguration(
+                    new InputStreamReader(stream, StandardCharsets.UTF_8)
+            );
+
+            return config.getString("game-versions." + gameId, "Unknown");
+
+        } catch (Exception ex) {
+            plugin.getLogger().warning("Could not read game version: " + gameId);
             return "Unknown";
         }
-
-        return cleanLine(
-                lines.getFirst()
-        );
     }
 
     private List<String> getSection(
@@ -124,9 +127,11 @@ public class GameInfoManager {
                 continue;
             }
 
-            result.add(
-                    cleanLine(line)
-            );
+            String text = cleanLine(line);
+
+            if (!text.isBlank()) {
+                result.add(text);
+            }
         }
 
         return result;
@@ -136,10 +141,18 @@ public class GameInfoManager {
             String gameId
     ) {
 
-        String path =
-                "games/"
-                        + gameId.toLowerCase()
-                        + "/README.md";
+        String gameName = switch (gameId.toLowerCase(java.util.Locale.ROOT)) {
+            case "mobarmybattle" -> "MobArmyBattle";
+            case "levelborder" -> "LevelBorder";
+            case "levelblock" -> "LevelBlock";
+            case "chunkrandomizer" -> "ChunkRandomizer";
+            default -> gameId;
+        };
+
+        String path = "docs/game-readmes/README-"
+                + gameName
+                + (isGerman() ? "-de" : "")
+                + ".md";
 
         InputStream inputStream =
                 plugin.getResource(path);
@@ -184,15 +197,23 @@ public class GameInfoManager {
         return lines;
     }
 
-    private String cleanLine(
-            String line
-    ) {
+    private String cleanLine(String line) {
 
-        return line
+        String text = line.trim();
+
+        if (text.startsWith("<")
+                || text.startsWith("![")
+                || text.startsWith(">")
+                || text.startsWith("```")
+                || text.equals("-")
+                || text.equals("---")) {
+            return "";
+        }
+
+        return text
                 .replace("**", "")
                 .replace("`", "")
-                .replaceFirst("^###\\s+", "")
-                .replaceFirst("^####\\s+", "")
+                .replaceFirst("^#{3,4}\\s+", "")
                 .replaceFirst("^-\\s+", "")
                 .trim();
     }
