@@ -195,7 +195,7 @@
     </tr>
     <tr>
       <td>Serversoftware</td>
-      <td>Paper 26.3</td>
+      <td>Paper 26.4.1</td>
     </tr>
     <tr>
       <td>Java</td>
@@ -203,8 +203,8 @@
     </tr>
   </table>
 </div><p align="center">
-  <strong>Wichtig:</strong> Die aktuelle Version benötigt Paper 26.3.
-  Paper 26.2 und ältere Versionen werden nicht unterstützt.
+  <strong>Wichtig:</strong> Die aktuelle Version benötigt Paper 26.4.1.
+  Paper 26.3 und ältere Versionen werden nicht unterstützt.
 </p><h3 align="center">Erste Schritte</h3><p align="center">
   1. Lade die aktuelle BastiGHG-Challenges-<code>.jar</code> herunter.<br>
   2. Kopiere die Datei in den <code>plugins</code>-Ordner deines Paper-Servers.<br>
@@ -213,43 +213,55 @@
   5. Wähle die gewünschte Challenge aus, lade sie und starte das Game.
 </p><h3 align="center">Hauptbefehle</h3><div align="center">
   <table>
-    <tr>
-      <th>Befehl</th>
-      <th>Beschreibung</th>
-    </tr>
-    <tr>
-      <td><code>/lobby</code></td>
-      <td>Zur zentralen Lobby zurückkehren</td>
-    </tr>
-    <tr>
-      <td><code>/language</code></td>
-      <td>Sprachauswahl öffnen</td>
-    </tr>
-    <tr>
-      <td><code>/reset</code></td>
-      <td>Verfügbare Reset-Funktionen anzeigen</td>
-    </tr>
-    <tr>
-      <td><code>/gamesettings</code></td>
-      <td>Einstellungen des ausgewählten Games öffnen</td>
-    </tr>
-    <tr>
-      <td><code>/mobarmy</code></td>
-      <td>Befehle für MobArmyBattle</td>
-    </tr>
-    <tr>
-      <td><code>/levelborder</code></td>
-      <td>Befehle für LevelBorder</td>
-    </tr>
-    <tr>
-      <td><code>/levelblock</code></td>
-      <td>Befehle für LevelBlock</td>
-    </tr>
-    <tr>
-      <td><code>/chunkrandomizer</code></td>
-      <td>Befehle für ChunkRandomizer</td>
-    </tr>
-  </table>
+  <tr>
+    <th>Befehl</th>
+    <th>Beschreibung</th>
+  </tr>
+  <tr>
+    <td><code>/game start</code>, <code>/start game</code></td>
+    <td>Ausgewählte Challenge starten</td>
+  </tr>
+  <tr>
+    <td><code>/gamesettings</code>, <code>/settings</code>, <code>/options</code>, <code>/optionen</code></td>
+    <td>Spieleinstellungen öffnen</td>
+  </tr>
+  <tr>
+    <td><code>/worldsettings</code></td>
+    <td>Welteinstellungen öffnen</td>
+  </tr>
+  <tr>
+    <td><code>/info [game]</code></td>
+    <td>Spielinformationen anzeigen</td>
+  </tr>
+  <tr>
+    <td><code>/lobby</code></td>
+    <td>Zur zentralen Lobby zurückkehren</td>
+  </tr>
+  <tr>
+    <td><code>/language</code></td>
+    <td>Sprachauswahl öffnen</td>
+  </tr>
+  <tr>
+    <td><code>/reset</code></td>
+    <td>Verfügbare Reset-Funktionen anzeigen</td>
+  </tr>
+  <tr>
+    <td><code>/mobarmy</code></td>
+    <td>Befehle für MobArmyBattle</td>
+  </tr>
+  <tr>
+    <td><code>/levelborder</code></td>
+    <td>Befehle für LevelBorder</td>
+  </tr>
+  <tr>
+    <td><code>/levelblock</code></td>
+    <td>Befehle für LevelBlock</td>
+  </tr>
+  <tr>
+    <td><code>/chunkrandomizer</code></td>
+    <td>Befehle für ChunkRandomizer</td>
+  </tr>
+</table>
 </div><p align="center">
   Je nach Game stehen weitere Info-Befehle und zusätzliche Funktionen zur Verfügung.
 </p><h2 align="center"><img src="docs/images/buttons/headings/de/resource-pack.svg" width="550" alt="Ressourcenpaket"></h2><p align="center">

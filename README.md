@@ -181,7 +181,7 @@
     </tr>
     <tr>
       <td>Server Software</td>
-      <td>Paper 26.3</td>
+      <td>Paper 26.4.1</td>
     </tr>
     <tr>
       <td>Java</td>
@@ -189,8 +189,8 @@
     </tr>
   </table>
 </div><p align="center">
-  <strong>Important:</strong> The current release requires Paper 26.3.
-  Paper 26.2 and earlier versions are not supported.
+  <strong>Important:</strong> The current release requires Paper 26.4.1.
+  Paper 26.3 and earlier versions are not supported.
 </p><h3 align="center">Getting Started</h3><p align="center">
   1. Download the latest BastiGHG Challenges <code>.jar</code> file.<br>
   2. Place the file inside your Paper server's <code>plugins</code> folder.<br>
@@ -199,43 +199,55 @@
   5. Select, load and start your preferred challenge game.
 </p><h3 align="center">Main Commands</h3><div align="center">
   <table>
-    <tr>
-      <th>Command</th>
-      <th>Description</th>
-    </tr>
-    <tr>
-      <td><code>/lobby</code></td>
-      <td>Return to the central lobby</td>
-    </tr>
-    <tr>
-      <td><code>/language</code></td>
-      <td>Open the language selection</td>
-    </tr>
-    <tr>
-      <td><code>/reset</code></td>
-      <td>Display available reset functions</td>
-    </tr>
-    <tr>
-      <td><code>/gamesettings</code></td>
-      <td>Open the selected game's settings</td>
-    </tr>
-    <tr>
-      <td><code>/mobarmy</code></td>
-      <td>MobArmyBattle commands</td>
-    </tr>
-    <tr>
-      <td><code>/levelborder</code></td>
-      <td>LevelBorder commands</td>
-    </tr>
-    <tr>
-      <td><code>/levelblock</code></td>
-      <td>LevelBlock commands</td>
-    </tr>
-    <tr>
-      <td><code>/chunkrandomizer</code></td>
-      <td>ChunkRandomizer commands</td>
-    </tr>
-  </table>
+  <tr>
+    <th>Command</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>/game start</code>, <code>/start game</code></td>
+    <td>Start the selected challenge</td>
+  </tr>
+  <tr>
+    <td><code>/gamesettings</code>, <code>/settings</code>, <code>/options</code>, <code>/optionen</code></td>
+    <td>Open the game settings</td>
+  </tr>
+  <tr>
+    <td><code>/worldsettings</code></td>
+    <td>Open the world settings</td>
+  </tr>
+  <tr>
+    <td><code>/info [game]</code></td>
+    <td>Display game information</td>
+  </tr>
+  <tr>
+    <td><code>/lobby</code></td>
+    <td>Return to the central lobby</td>
+  </tr>
+  <tr>
+    <td><code>/language</code></td>
+    <td>Open the language selection</td>
+  </tr>
+  <tr>
+    <td><code>/reset</code></td>
+    <td>Display available reset functions</td>
+  </tr>
+  <tr>
+    <td><code>/mobarmy</code></td>
+    <td>MobArmyBattle commands</td>
+  </tr>
+  <tr>
+    <td><code>/levelborder</code></td>
+    <td>LevelBorder commands</td>
+  </tr>
+  <tr>
+    <td><code>/levelblock</code></td>
+    <td>LevelBlock commands</td>
+  </tr>
+  <tr>
+    <td><code>/chunkrandomizer</code></td>
+    <td>ChunkRandomizer commands</td>
+  </tr>
+</table>
 </div><p align="center">
   Each game also provides its own information commands and additional functionality.
 </p><h2 align="center"><img src="docs/images/buttons/headings/resource-pack.svg" width="550" alt="Resource Pack"></h2><p align="center">
