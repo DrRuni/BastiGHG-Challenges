@@ -30,7 +30,7 @@ commands:
   challenge:
     description: Controls the current challenge
     usage: /challenge start
-    aliases: [ c, game, g ]
+    aliases: [ c, game, g, start ]
 
   gamesettings:
     description: Opens the settings for the currently loaded game

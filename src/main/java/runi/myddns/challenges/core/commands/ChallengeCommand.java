@@ -35,8 +35,12 @@ public class ChallengeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (args.length != 1 || !args[0].equalsIgnoreCase("start")) {
-            player.sendMessage("§eVerwendung: /" + label + " start");
+        String expected = label.equalsIgnoreCase("start")
+                ? "game"
+                : "start";
+
+        if (args.length != 1 || !args[0].equalsIgnoreCase(expected)) {
+            player.sendMessage("§eVerwendung: /" + label + " " + expected);
             return true;
         }
 
@@ -88,10 +92,14 @@ public class ChallengeCommand implements CommandExecutor, TabCompleter {
             @NotNull String[] args
     ) {
 
+        String expected = alias.equalsIgnoreCase("start")
+                ? "game"
+                : "start";
+
         if (args.length == 1
-                && "start".startsWith(args[0].toLowerCase(
+                && expected.startsWith(args[0].toLowerCase(
                 java.util.Locale.ROOT))) {
-            return List.of("start");
+            return List.of(expected);
         }
 
         return List.of();
