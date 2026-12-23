@@ -177,8 +177,7 @@ public class MobArmyBattleGame implements ChallengeGame {
 
     private void runLoadSequence() {
 
-        runStep(
-                languageManager.get("loading.worlds"),
+        runStep("loading.worlds",
                 () -> {
 
                     worldSettingsManager.load();
@@ -191,35 +190,28 @@ public class MobArmyBattleGame implements ChallengeGame {
                     worldSettingsManager.applyAll();
 
                 },
-                () -> runStep(
-                        languageManager.get("loading.managers"),
+                () -> runStep("loading.managers",
                         this::initializeManagers,
 
-                        () -> runStep(
-                                languageManager.get("loading.listeners"),
+                        () -> runStep("loading.listeners",
                                 this::registerListeners,
 
-                                () -> runStep(
-                                        languageManager.get("loading.commands"),
+                                () -> runStep("loading.commands",
                                         this::registerCommands,
 
-                                        () -> runStep(
-                                                languageManager.get("loading.waves"),
+                                        () -> runStep("loading.waves",
                                                 () -> {
                                                     waveStorage.loadWaves();
                                                     scheduleArenaReload();
                                                 },
 
-                                                () -> runStep(
-                                                        languageManager.get("loading.teams"),
+                                                () -> runStep("loading.teams",
                                                         teamManager::loadTeams,
 
-                                                        () -> runStep(
-                                                                languageManager.get("loading.scoreboard"),
+                                                        () -> runStep("loading.scoreboard",
                                                                 teamScoreboardManager::rebuildBoard,
 
-                                                                () -> runStep(
-                                                                        languageManager.get("loading.timer"),
+                                                                () -> runStep("loading.timer",
                                                                         () -> {
 
                                                                             timerManager
@@ -371,7 +363,9 @@ public class MobArmyBattleGame implements ChallengeGame {
         if (completer != null) command.setTabCompleter(completer);
     }
 
-    private void runStep(String status, Runnable action, Runnable next) {
+    private void runStep(String statusKey, Runnable action, Runnable next) {
+
+        String status = languageManager.get(statusKey);
         lobbyDisplayManager.addLoadConsoleLine(status);
 
         try {
@@ -420,10 +414,17 @@ public class MobArmyBattleGame implements ChallengeGame {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
         }
 
-        Bukkit.getConsoleSender().sendMessage("");
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "  ═══════════════  MobArmyBattle - " + getDisplayVersion() + " ═══════════════" + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage(ConsoleColor.DARK_GOLDEN_LIME + "                              loaded"                        + ConsoleColor.RESET);
-        Bukkit.getConsoleSender().sendMessage("");
+        var console = Bukkit.getConsoleSender();
+
+        String banner = "  ═══════════════  " + getDisplayName()
+                + " - " + getDisplayVersion() + " ═══════════════";
+
+        console.sendMessage("");
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME + banner + ConsoleColor.RESET);
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME
+                + " ".repeat((banner.length() - 6) / 2)
+                + "loaded" + ConsoleColor.RESET);
+        console.sendMessage("");
     }
 
     @Override

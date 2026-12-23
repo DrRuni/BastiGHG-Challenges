@@ -1,6 +1,5 @@
 package runi.myddns.challenges.games.levelblock;
 
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -149,21 +148,18 @@ public class LevelBlockGame implements ChallengeGame {
 
     private void runLoadSequence() {
 
-        runStep(
-                languageManager.get("loading.worlds"),
+        runStep("loading.worlds",
                 () -> plugin
                         .getGameWorldManager()
                         .loadGameWorlds(getId()),
 
-                () -> runStep(
-                        languageManager.get("loading.world-settings"),
+                () -> runStep("loading.world-settings",
                         () -> {
                             worldSettingsManager.load();
                             worldSettingsManager.applyAll();
                         },
 
-                        () -> runStep(
-                                languageManager.get("loading.data"),
+                        () -> runStep("loading.data",
                                 () -> {
 
                                     borderManager
@@ -173,37 +169,31 @@ public class LevelBlockGame implements ChallengeGame {
                                     gameTimerManager.load();
                                 },
 
-                                () -> runStep(
-                                        languageManager.get("loading.overworld"),
+                                () -> runStep("loading.overworld",
                                         () -> preloadWorld(
                                                 GameWorldDefinition.LEVEL_BLOCK_OVERWORLD,
                                                 3
                                         ),
 
-                                        () -> runStep(
-                                                languageManager.get("loading.nether"),
+                                        () -> runStep("loading.nether",
                                                 () -> preloadWorld(
                                                         GameWorldDefinition.LEVEL_BLOCK_NETHER,
                                                         2
                                                 ),
 
-                                                () -> runStep(
-                                                        languageManager.get("loading.end"),
+                                                () -> runStep("loading.end",
                                                         () -> preloadWorld(
                                                                 GameWorldDefinition.LEVEL_BLOCK_END,
                                                                 2
                                                         ),
 
-                                                        () -> runStep(
-                                                                languageManager.get("loading.listeners"),
+                                                        () -> runStep("loading.listeners",
                                                                 this::registerListeners,
 
-                                                                () -> runStep(
-                                                                        languageManager.get("loading.commands"),
+                                                                () -> runStep("loading.commands",
                                                                         this::registerCommands,
 
-                                                                        () -> runStep(
-                                                                                languageManager.get("loading.border"),
+                                                                        () -> runStep("loading.border",
                                                                                 borderManager::startRenderer,
                                                                                 this::finishLoading
                                                                         )
@@ -300,11 +290,9 @@ public class LevelBlockGame implements ChallengeGame {
         }
     }
 
-    private void runStep(
-            String status,
-            Runnable action,
-            Runnable next
-    ) {
+    private void runStep(String statusKey, Runnable action, Runnable next) {
+
+        String status = languageManager.get(statusKey);
 
         lobbyDisplayManager.addLoadConsoleLine(
                 status
@@ -385,17 +373,16 @@ public class LevelBlockGame implements ChallengeGame {
             );
         }
 
-        var miniMessage = MiniMessage.miniMessage();
         var console = Bukkit.getConsoleSender();
 
+        String banner = "  ═══════════════  " + getDisplayName()
+                + " - " + getDisplayVersion() + " ═══════════════";
+
         console.sendMessage("");
-        console.sendMessage(miniMessage.deserialize(
-                "<gradient:#B8FF32:#2E7D32>  ═══════════════  LevelBlock - "
-                        + getDisplayVersion() + " ═══════════════</gradient>"
-        ));
-        console.sendMessage(miniMessage.deserialize(
-                "<gradient:#B8FF32:#2E7D32>                          loaded</gradient>"
-        ));
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME + banner + ConsoleColor.RESET);
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME
+                + " ".repeat((banner.length() - 6) / 2)
+                + "loaded" + ConsoleColor.RESET);
         console.sendMessage("");
     }
 

@@ -1,6 +1,5 @@
 package runi.myddns.challenges.games.chunkrandomizer;
 
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -145,7 +144,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
 
         plugin.getLobbyDisplayManager().clearLoadConsole();
         plugin.getLobbyDisplayManager().setLoadStatus(
-                "ChunkRandomizer wird geladen ...",
+                languageManager.get("loading.starting"),
                 0xFF8800
         );
 
@@ -162,7 +161,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
     private void runLoadSequence() {
 
         runStep(
-                "Welten laden",
+                "loading.worlds",
                 () -> {
                     plugin.getGameWorldManager().loadGameWorlds(getId());
 
@@ -175,44 +174,38 @@ public class ChunkRandomizerGame implements ChallengeGame {
                     }
                 },
 
-                () -> runStep(
-                        "Spieleinstellungen laden",
+                () -> runStep("loading.world-settings",
                         () -> {
                             worldSettingsManager.load();
                             worldSettingsManager.applyAll();
                             gameSettingsManager.load();
                         },
 
-                        () -> runStep(
-                                "Spieldaten laden",
+                        () -> runStep("loading.data",
                                 () -> {
                                     dataManager.load();
                                     timerManager.load();
                                 },
 
-                                () -> runStep(
-                                        "Overworld vorbereiten",
+                                () -> runStep("loading.overworld",
                                         () -> preloadWorld(
                                                 GameWorldDefinition.CHUNK_RANDOMIZER_OVERWORLD,
                                                 3
                                         ),
 
-                                        () -> runStep(
-                                                "Nether vorbereiten",
+                                        () -> runStep("loading.nether",
                                                 () -> preloadWorld(
                                                         GameWorldDefinition.CHUNK_RANDOMIZER_NETHER,
                                                         2
                                                 ),
 
-                                                () -> runStep(
-                                                        "End vorbereiten",
+                                                () -> runStep("loading.end",
                                                         () -> preloadWorld(
                                                                 GameWorldDefinition.CHUNK_RANDOMIZER_END,
                                                                 2
                                                         ),
 
-                                                        () -> runStep(
-                                                                "Event wiederherstellen",
+                                                        () -> runStep("loading.restore",
                                                                 () -> {
                                                                     borderManager.resetLoadedBorders();
 
@@ -223,8 +216,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
                                                                     }
                                                                 },
 
-                                                                () -> runStep(
-                                                                        "ChunkRandomizer: Listener registrieren",
+                                                                () -> runStep("loading.listeners",
                                                                         () -> {
                                                                             registerListeners();
                                                                             registerCommands();
@@ -305,11 +297,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
         }
     }
 
-    private void runStep(
-            String status,
-            Runnable action,
-            Runnable next
-    ) {
+    private void runStep(String statusKey, Runnable action, Runnable next) {
+
+        String status = languageManager.get(statusKey);
         plugin.getLobbyDisplayManager().addLoadConsoleLine(status);
 
         try {
@@ -327,7 +317,10 @@ public class ChunkRandomizerGame implements ChallengeGame {
         } catch (Exception ex) {
             loading = false;
 
-            plugin.getLobbyDisplayManager().setLoadStatus("ChunkRandomizer: Loading failed", 0xFF3333);
+            plugin.getLobbyDisplayManager().setLoadStatus(
+                    languageManager.get("loading.error", "status", status),
+                    0xFF3333
+            );
 
             plugin.getLogger().log(Level.SEVERE, "ChunkRandomizer loading failed: " + status, ex);
 
@@ -373,17 +366,16 @@ public class ChunkRandomizerGame implements ChallengeGame {
             );
         }
 
-        var miniMessage = MiniMessage.miniMessage();
         var console = Bukkit.getConsoleSender();
 
+        String banner = "  ═══════════════  " + getDisplayName()
+                + " - " + getDisplayVersion() + " ═══════════════";
+
         console.sendMessage("");
-        console.sendMessage(miniMessage.deserialize(
-                "<gradient:#FFAA00:#FF4500>  ═══════════════  ChunkRandomizer - "
-                        + getDisplayVersion() + " ═══════════════</gradient>"
-        ));
-        console.sendMessage(miniMessage.deserialize(
-                "<gradient:#FFAA00:#FF4500>                          loaded</gradient>"
-        ));
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME + banner + ConsoleColor.RESET);
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME
+                + " ".repeat((banner.length() - 6) / 2)
+                + "loaded" + ConsoleColor.RESET);
         console.sendMessage("");
     }
 
@@ -522,9 +514,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         if (!loaded || initiator == null) return false;
 
         if (dataManager.isStarted()) {
-            initiator.sendMessage(
-                    "§cChunkRandomizer wurde bereits gestartet!"
-            );
+            initiator.sendMessage(languageManager.getComponent("start-manager.already-started"));
             return false;
         }
 
@@ -546,9 +536,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
                 dataManager.getData().set("border.active", false);
                 dataManager.save();
 
-                plugin.getLogger().warning(
-                        "ChunkRandomizer: Start-Mob konnte nicht gespawnt werden."
-                );
+                plugin.getLogger().warning("ChunkRandomizer: Initial challenge mob could not be spawned.");
             }
 
             timerManager.resume();
@@ -593,11 +581,9 @@ public class ChunkRandomizerGame implements ChallengeGame {
         }
         plugin.getPlayerGameDataManager().resetGamePlayerData(getId());
         timerManager.load();
-        plugin.getLogger().info(
-                resetChunks
-                        ? "ChunkRandomizer: GameData vollständig zurückgesetzt."
-                        : "ChunkRandomizer: GameData zurückgesetzt, Chunks erhalten."
-        );
+        plugin.getLogger().info(resetChunks
+                ? "ChunkRandomizer: GameData fully reset."
+                : "ChunkRandomizer: GameData reset, chunks preserved.");
     }
 
     private void onChallengeMobDefeated() {
@@ -608,9 +594,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         dataManager.getData().set("border.active", false);
         dataManager.save();
 
-        plugin.getLogger().info(
-                "ChunkRandomizer: Mob besiegt - WorldBorder freigegeben."
-        );
+        plugin.getLogger().info("ChunkRandomizer: Mob defeated - world border released.");
     }
 
     public void onPortalArrival(Player player) {

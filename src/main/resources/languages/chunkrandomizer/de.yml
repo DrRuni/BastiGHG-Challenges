@@ -6,6 +6,18 @@ filemanagement:
 
 # Chunkroulette DE Languages
 
+loading:
+  starting: "ChunkRandomizer wird geladen ..."
+  worlds: "Welten laden"
+  world-settings: "Spieleinstellungen laden"
+  data: "Spieldaten laden"
+  overworld: "Oberwelt vorbereiten"
+  nether: "Nether vorbereiten"
+  end: "End vorbereiten"
+  restore: "Event wiederherstellen"
+  listeners: "Listener und Befehle registrieren"
+  error: "Ladefehler: %status%"
+
 reset-messages:
   player:
     title: "<gradient:#FFAA00:#FF4500>↻ ChunkRandomizer</gradient> <gray>• <yellow>Spielerdaten-Reset"

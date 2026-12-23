@@ -1,6 +1,5 @@
 package runi.myddns.challenges.games.levelborder;
 
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -125,8 +124,7 @@ public class LevelBorderGame implements ChallengeGame {
     }
 
     private void runLoadSequence() {
-        runStep(
-                languageManager.get("loading.worlds"),
+        runStep("loading.worlds",
                 () -> {
                     loadConfig();
 
@@ -142,17 +140,13 @@ public class LevelBorderGame implements ChallengeGame {
                         plugin.getGameWorldManager().preloadSpawnChunks(world, 3);
                     }
                 },
-                () -> runStep(
-                        languageManager.get("loading.managers"),
+                () -> runStep("loading.managers",
                         this::initializeManagers,
-                        () -> runStep(
-                                languageManager.get("loading.listeners"),
+                        () -> runStep("loading.listeners",
                                 this::registerListeners,
-                                () -> runStep(
-                                        languageManager.get("loading.commands"),
+                                () -> runStep("loading.commands",
                                         this::registerCommands,
-                                        () -> runStep(
-                                                languageManager.get("loading.prepare"),
+                                        () -> runStep("loading.prepare",
                                                 () -> {
                                                     scoreboardManager.startUpdater();
                                                     mobSpawnManager.start();
@@ -228,7 +222,9 @@ public class LevelBorderGame implements ChallengeGame {
         }
     }
 
-    private void runStep(String status, Runnable action, Runnable next) {
+    private void runStep(String statusKey, Runnable action, Runnable next) {
+
+        String status = languageManager.get(statusKey);
         plugin.getLobbyDisplayManager().addLoadConsoleLine(status);
 
         try {
@@ -278,17 +274,16 @@ public class LevelBorderGame implements ChallengeGame {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
         }
 
-        var miniMessage = MiniMessage.miniMessage();
         var console = Bukkit.getConsoleSender();
 
+        String banner = "  ═══════════════  " + getDisplayName()
+                + " - " + getDisplayVersion() + " ═══════════════";
+
         console.sendMessage("");
-        console.sendMessage(miniMessage.deserialize(
-                "<gradient:#7FD8FF:#1E3A5A>  ═══════════════  LevelBorder - "
-                        + getDisplayVersion() + " ═══════════════</gradient>"
-        ));
-        console.sendMessage(miniMessage.deserialize(
-                "<gradient:#7FD8FF:#1E3A5A>                             loaded</gradient>"
-        ));
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME + banner + ConsoleColor.RESET);
+        console.sendMessage(ConsoleColor.DARK_GOLDEN_LIME
+                + " ".repeat((banner.length() - 6) / 2)
+                + "loaded" + ConsoleColor.RESET);
         console.sendMessage("");
     }
 
