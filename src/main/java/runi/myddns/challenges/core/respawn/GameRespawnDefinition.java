@@ -15,8 +15,18 @@ public record GameRespawnDefinition(
         boolean findSafeLocation
 ) {
 
+    public interface BorderSource {
+
+        boolean isBorderActive();
+
+        org.bukkit.Location borderCenter();
+
+        String respawnRevision();
+    }
+
     public enum RespawnMode {
         WORLD_SPAWN,
+        BORDER_CENTER,
         LAST_ACTIVE_CHUNK
     }
 
@@ -24,6 +34,22 @@ public record GameRespawnDefinition(
         WORLD,
         GAME_DATA
     }
+
+    // ============================================================
+    // LEVEL BORDER
+    // ============================================================
+
+    public static final GameRespawnDefinition LEVEL_BORDER =
+            new GameRespawnDefinition(
+                    "levelborder",
+                    true,  // Zentrale Respawn-Verwaltung
+                    true,  // Bett-Respawn
+                    true,  // Anker-Respawn
+                    RespawnMode.BORDER_CENTER,
+                    RespawnDataSource.GAME_DATA,
+                    GameWorldDefinition.LEVEL_BORDER_OVERWORLD,
+                    false  // Bisheriges Spawnverhalten beibehalten
+            );
 
     // ============================================================
     // CHUNK RANDOMIZER
@@ -47,6 +73,7 @@ public record GameRespawnDefinition(
 
     public static final List<GameRespawnDefinition> ALL =
             List.of(
+                    LEVEL_BORDER,
                     CHUNK_RANDOMIZER
             );
 

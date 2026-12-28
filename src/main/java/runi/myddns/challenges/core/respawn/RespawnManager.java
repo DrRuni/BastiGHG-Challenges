@@ -1,16 +1,16 @@
 package runi.myddns.challenges.core.respawn;
 
 import com.destroystokyo.paper.event.player.PlayerSetSpawnEvent;
-import org.bukkit.Bukkit;
-import org.bukkit.HeightMap;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.persistence.PersistentDataType;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.chunkrandomizer.ChunkRandomizerGame;
@@ -39,10 +39,12 @@ public final class RespawnManager implements Listener {
         GameRespawnDefinition definition =
                 getDefinition(event.getPlayer().getWorld());
 
-        // Andere Games behalten ihre bisherige Respawn-Verwaltung
         if (definition == null) return;
 
         Location respawn = switch (definition.respawnMode()) {
+
+            case BORDER_CENTER ->
+                    borderRespawn(event, definition);
 
             case WORLD_SPAWN ->
                     getWorldSpawn(definition);
@@ -54,6 +56,69 @@ public final class RespawnManager implements Listener {
         if (respawn != null) {
             event.setRespawnLocation(respawn);
         }
+    }
+
+    // ============================================================
+// BORDER-RESPAWN
+// ============================================================
+
+    private GameRespawnDefinition.BorderSource activeBorder(
+            GameRespawnDefinition definition
+    ) {
+
+        var game = plugin.getGameManager()
+                .getGame(definition.gameId());
+
+        return game instanceof GameRespawnDefinition.BorderSource source
+                && source.isBorderActive()
+                ? source
+                : null;
+    }
+
+    private NamespacedKey revisionKey(
+            GameRespawnDefinition definition
+    ) {
+
+        return new NamespacedKey(
+                plugin,
+                "respawn_revision_" + definition.gameId()
+        );
+    }
+
+    private boolean current(
+            Player player,
+            GameRespawnDefinition definition,
+            GameRespawnDefinition.BorderSource source
+    ) {
+
+        String revision = source.respawnRevision();
+
+        // Kompatibilität mit älteren Spielständen
+        return revision == null
+                || revision.equals(
+                player.getPersistentDataContainer().get(
+                        revisionKey(definition),
+                        PersistentDataType.STRING
+                )
+        );
+    }
+
+    private static boolean belongsTo(
+            Location target,
+            String gameId
+    ) {
+
+        if (target == null || target.getWorld() == null) {
+            return false;
+        }
+
+        String name = target.getWorld().getName();
+
+        return GameWorldDefinition.ALL.stream()
+                .anyMatch(world ->
+                        world.gameId().equals(gameId)
+                                && world.worldName().equalsIgnoreCase(name)
+                );
     }
 
     // ============================================================
@@ -74,6 +139,14 @@ public final class RespawnManager implements Listener {
                 getDefinition(location.getWorld());
 
         if (definition == null) return;
+
+        // Bei inaktiver Border-Challenge Vanilla beibehalten
+        if (definition.respawnMode()
+                == GameRespawnDefinition.RespawnMode.BORDER_CENTER
+                && activeBorder(definition) == null) {
+
+            return;
+        }
 
         switch (event.getCause()) {
 
@@ -169,8 +242,9 @@ public final class RespawnManager implements Listener {
 
         double centerX = data.getDouble("border.center.x");
         double centerZ = data.getDouble("border.center.z");
-        double centerY = data.getDouble("border.center.y", Double.NaN
-
+        double centerY = data.getDouble(
+                "border.center.y",
+                Double.NaN
         );
 
         if (worldName == null
@@ -247,7 +321,6 @@ public final class RespawnManager implements Listener {
         int minX = chunkX * 16;
         int minZ = chunkZ * 16;
 
-        // Zuerst die Mitte, danach die umliegenden Blöcke
         for (int radius = 0; radius <= 8; radius++) {
 
             for (int dx = -radius; dx <= radius; dx++) {
@@ -262,7 +335,6 @@ public final class RespawnManager implements Listener {
                     int x = centerX + dx;
                     int z = centerZ + dz;
 
-                    // Niemals außerhalb des Chunks suchen
                     if (x < minX || x > minX + 15
                             || z < minZ || z > minZ + 15) {
                         continue;
@@ -284,6 +356,181 @@ public final class RespawnManager implements Listener {
         return null;
     }
 
+    private Location borderRespawn(
+            PlayerRespawnEvent event,
+            GameRespawnDefinition definition
+    ) {
+
+        GameRespawnDefinition.BorderSource source = activeBorder(definition);
+
+        // Event nicht gestartet -> Vanilla
+        if (source == null) return null;
+
+        Location target = event.getRespawnLocation();
+
+        if (belongsTo(target, definition.gameId())
+                && current(event.getPlayer(), definition, source)) {
+
+            World.Environment dimension =
+                    target.getWorld().getEnvironment();
+
+            // Gültiger Bett-Respawn
+            if (event.isBedSpawn()
+                    && definition.allowBedRespawn()
+                    && dimension == World.Environment.NORMAL) {
+
+                return null;
+            }
+
+            // Gültiger Respawnanker
+            if (event.isAnchorSpawn()
+                    && definition.allowAnchorRespawn()
+                    && dimension == World.Environment.NETHER) {
+
+                return null;
+            }
+        }
+
+        // Kein gültiger persönlicher Respawnpunkt
+        Location center = source.borderCenter();
+
+        if (center == null || center.getWorld() == null) {
+            return getWorldSpawn(definition);
+        }
+
+        World world = center.getWorld();
+
+        return new Location(
+                world,
+                center.getX(),
+                world.getHighestBlockYAt(center) + 1,
+                center.getZ()
+        );
+    }
+
+    // ============================================================
+    // PERSÖNLICHEN RESPAWNPUNKT REGISTRIEREN
+    // ============================================================
+
+    @EventHandler(
+            priority = EventPriority.MONITOR,
+            ignoreCancelled = true
+    )
+    public void rememberSpawn(PlayerSetSpawnEvent event) {
+
+        Location target = event.getLocation();
+
+        if (target == null) return;
+
+        GameRespawnDefinition definition =
+                getDefinition(target.getWorld());
+
+        if (definition == null
+                || definition.respawnMode()
+                != GameRespawnDefinition.RespawnMode.BORDER_CENTER) {
+            return;
+        }
+
+        boolean allowed = switch (event.getCause()) {
+
+            case BED -> definition.allowBedRespawn();
+
+            case RESPAWN_ANCHOR ->
+                    definition.allowAnchorRespawn();
+
+            default -> false;
+        };
+
+        if (!allowed) return;
+
+        GameRespawnDefinition.BorderSource source = activeBorder(definition);
+
+        if (source == null || source.respawnRevision() == null) {
+            return;
+        }
+
+        event.getPlayer().getPersistentDataContainer().set(
+                revisionKey(definition),
+                PersistentDataType.STRING,
+                source.respawnRevision()
+        );
+    }
+
+    // ============================================================
+    // RESPAWNPUNKTE ZURÜCKSETZEN
+    // ============================================================
+
+    public static void invalidateSpawns(String gameId) {
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+
+            if (belongsTo(player.getRespawnLocation(), gameId)) {
+
+                player.setRespawnLocation(null, true);
+            }
+        }
+    }
+
+    // ============================================================
+    // VERALTETE RESPAWNPUNKTE ENTFERNEN
+    // ============================================================
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onJoin(PlayerJoinEvent event) {
+
+        clearStaleSpawn(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+
+        clearStaleSpawn(event.getPlayer());
+    }
+
+    private void clearStaleSpawn(Player player) {
+
+        Location target = player.getRespawnLocation();
+
+        if (target == null) return;
+
+        GameRespawnDefinition definition =
+                getDefinition(target.getWorld());
+
+        if (definition == null
+                || definition.respawnMode()
+                != GameRespawnDefinition.RespawnMode.BORDER_CENTER) {
+            return;
+        }
+
+        GameRespawnDefinition.BorderSource source = activeBorder(definition);
+
+        if (source != null
+                && !current(player, definition, source)) {
+
+            player.setRespawnLocation(null, true);
+        }
+    }
+
+    public static void ensureRegistered(ChallengeMain plugin) {
+
+        for (var registered :
+                PlayerRespawnEvent.getHandlerList()
+                        .getRegisteredListeners()) {
+
+            if (registered.getPlugin() == plugin
+                    && registered.getListener()
+                    instanceof RespawnManager) {
+
+                return;
+            }
+        }
+
+        Bukkit.getPluginManager().registerEvents(
+                new RespawnManager(plugin),
+                plugin
+        );
+    }
+
     private Location findSafeLocation(
             World world,
             int chunkX,
@@ -291,7 +538,6 @@ public final class RespawnManager implements Listener {
             double preferredY
     ) {
 
-        // Kompatibilität mit älteren Spielständen
         if (!Double.isFinite(preferredY)) {
             return findSafeLocation(world, chunkX, chunkZ);
         }
@@ -299,7 +545,6 @@ public final class RespawnManager implements Listener {
         int minY = world.getMinHeight() + 1;
         int maxY = world.getMaxHeight() - 2;
 
-        // Nicht auf dem Netherdach respawnen
         if (world.getEnvironment() == World.Environment.NETHER) {
             maxY = Math.min(maxY, 124);
         }
@@ -315,8 +560,6 @@ public final class RespawnManager implements Listener {
                 maxY - startY
         );
 
-        // Zuerst auf der ursprünglichen Höhe suchen,
-        // danach schrittweise höher und tiefer
         for (int offset = 0; offset <= maxOffset; offset++) {
 
             int upperY = startY + offset;

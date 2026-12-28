@@ -10,6 +10,8 @@ import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.files.PluginFileManager;
 import runi.myddns.challenges.core.game.ChallengeGame;
+import runi.myddns.challenges.core.respawn.GameRespawnDefinition;
+import runi.myddns.challenges.core.respawn.RespawnManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.language.LanguageManager;
@@ -26,7 +28,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-public class LevelBorderGame implements ChallengeGame {
+public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.BorderSource {
 
     private final ChallengeMain plugin;
     private final List<Listener> registeredListeners = new ArrayList<>();
@@ -264,6 +266,7 @@ public class LevelBorderGame implements ChallengeGame {
 
     private void finishLoading() {
         loaded = true;
+        RespawnManager.ensureRegistered(plugin);
         loading = false;
         plugin.getGameStateManager().setLoaded(true);
 
@@ -481,6 +484,30 @@ public class LevelBorderGame implements ChallengeGame {
         borderManager.resetBorder(null);
         timerManager.reset();
         restoreDefaultGameData();
+    }
+
+    @Override
+    public boolean isBorderActive() {
+
+        return isLoaded()
+                && dataManager != null
+                && dataManager.isActive();
+    }
+
+    @Override
+    public Location borderCenter() {
+
+        return dataManager == null
+                ? null
+                : dataManager.getCenter();
+    }
+
+    @Override
+    public String respawnRevision() {
+
+        return dataManager == null
+                ? null
+                : dataManager.getRespawnRevision();
     }
 
     @Override

@@ -61,7 +61,6 @@ public final class PortalListener implements Listener {
 
         pendingPortals.put(id, target);
 
-        // Fehlgeschlagene Portalreisen wieder entfernen.
         game.getPlugin().getServer().getScheduler()
                 .runTaskLater(
                         game.getPlugin(),

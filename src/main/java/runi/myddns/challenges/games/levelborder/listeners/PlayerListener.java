@@ -10,7 +10,6 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.player.*;
 import runi.myddns.challenges.core.utils.ColorUtil;
 import runi.myddns.challenges.core.utils.ConsoleColor;
-import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 import runi.myddns.challenges.games.levelborder.managers.BorderDataManager;
 import runi.myddns.challenges.games.levelborder.managers.LevelBorderManager;
@@ -102,69 +101,6 @@ public class PlayerListener implements Listener {
             data.setMaxTotalLevel(totalNow);
             borderManager.growByLevel(diff);
         }
-    }
-
-
-    @EventHandler
-    public void onRespawn(PlayerRespawnEvent event) {
-
-        if (event.getRespawnReason()
-                == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
-            return;
-        }
-
-        Player player = event.getPlayer();
-
-        if (!game.isLevelBorderPlayer(player)) return;
-
-        Location vanillaRespawn = event.getRespawnLocation();
-
-        if (vanillaRespawn.getWorld() != null) {
-
-            String worldName = vanillaRespawn.getWorld().getName();
-
-            if (event.isBedSpawn()
-                    && worldName.equalsIgnoreCase(
-                    GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName())) {
-                return;
-            }
-
-            if (event.isAnchorSpawn()
-                    && worldName.equalsIgnoreCase(
-                    GameWorldDefinition.LEVEL_BORDER_NETHER.worldName())) {
-                return;
-            }
-        }
-
-        BorderDataManager data = borderManager.getData();
-
-        if (!data.isActive() || data.getCenter() == null) {
-            World world = Bukkit.getWorld(
-                    GameWorldDefinition.LEVEL_BORDER_OVERWORLD.worldName()
-            );
-
-            if (world != null) {
-                event.setRespawnLocation(world.getSpawnLocation());
-            }
-
-            return;
-        }
-
-        Location center = data.getCenter();
-        World world = center.getWorld();
-
-        if (world == null) return;
-
-        int y = world.getHighestBlockYAt(center) + 1;
-
-        event.setRespawnLocation(
-                new Location(
-                        world,
-                        center.getX(),
-                        y,
-                        center.getZ()
-                )
-        );
     }
 
     @EventHandler

@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import runi.myddns.challenges.core.respawn.RespawnManager;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.levelborder.LevelBorderGame;
 
@@ -119,13 +120,47 @@ public class BorderDataManager {
         }
 
         World world = center.getWorld();
+
+        Location old = getDimensionCenter(world);
+
+        boolean moved = old == null
+                || old.getBlockX() != center.getBlockX()
+                || old.getBlockZ() != center.getBlockZ();
+
         String path = "border.centers." + world.getName();
 
         dataCfg.set(path + ".x", center.getX());
         dataCfg.set(path + ".y", center.getY());
         dataCfg.set(path + ".z", center.getZ());
 
+        saveBorderChange(isActive() && moved);
+    }
+
+    public String getRespawnRevision() {
+
+        return dataCfg.getString(
+                "border.respawn-revision"
+        );
+    }
+
+    private void saveBorderChange(boolean invalidate) {
+
+        if (invalidate) {
+
+            dataCfg.set(
+                    "border.respawn-revision",
+                    java.util.UUID.randomUUID().toString()
+            );
+        }
+
         save();
+
+        if (invalidate) {
+
+            RespawnManager.invalidateSpawns(
+                    game.getId()
+            );
+        }
     }
 
     public double getSize() {
@@ -152,12 +187,15 @@ public class BorderDataManager {
     }
 
     public void setActive(boolean active) {
+
+        boolean started = active && !isActive();
+
         dataCfg.set(
                 "border.active",
                 active
         );
 
-        save();
+        saveBorderChange(started);
     }
 
     public int getMaxTotalLevel() {
