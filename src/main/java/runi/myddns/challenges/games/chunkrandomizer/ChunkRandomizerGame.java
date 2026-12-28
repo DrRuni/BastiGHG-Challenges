@@ -13,6 +13,7 @@ import runi.myddns.challenges.core.language.LanguageManager;
 import runi.myddns.challenges.core.timer.GameTimerDisplay;
 import runi.myddns.challenges.core.timer.GameTimerManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
+import runi.myddns.challenges.core.utils.GameColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.games.chunkrandomizer.commands.ChunkRandomizerCommand;
@@ -23,8 +24,6 @@ import runi.myddns.challenges.games.chunkrandomizer.guis.MobExclusionGUI;
 import runi.myddns.challenges.games.chunkrandomizer.listeners.PlayerListener;
 import runi.myddns.challenges.games.chunkrandomizer.listeners.PortalListener;
 import runi.myddns.challenges.games.chunkrandomizer.managers.*;
-
-import static runi.myddns.challenges.core.utils.DisplayColor.CR_TIMER_COLORS;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -72,7 +71,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.mobExclusionGUI = new MobExclusionGUI(this);
         this.mobManager = new MobManager(plugin, startManager, dataManager, difficultyManager, this::onChallengeMobDefeated);
         this.timerManager = new GameTimerManager(plugin, getId(), dataManager::getData, dataManager::save);
-        this.timerDisplayManager = new GameTimerDisplay(plugin, timerManager, getId(), startManager::isStarted, CR_TIMER_COLORS);
+        this.timerDisplayManager = new GameTimerDisplay(plugin, timerManager, getId(), startManager::isStarted, GameColor.CHUNK_RANDOMIZER.getTimerColors());
         this.randomizerManager = new ChallengeManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
         this.difficultySettingsGUI = new DifficultySettingsGUI(this);
         this.gameSettingsGUI = new GameSettingsGUI(this);

@@ -7,8 +7,8 @@ import org.bukkit.boss.BarColor;
 public class DisplayColor {
 
     // ============================================================
-// 🎨 GUI DESIGN STANDARD
-// ============================================================
+    // 🎨 GUI DESIGN STANDARD
+    // ============================================================
 
     public static final int GUI_BUTTON      = 0x65C9BE;
     public static final int GUI_START       = 0x9BE870;
@@ -163,19 +163,6 @@ public class DisplayColor {
     // ============================================================
     // GAME TIMER COLORS
     // ============================================================
-
-    // ChunkRandomizer
-    public static final TextColor[] CR_TIMER_COLORS = {
-            TextColor.color(GOLD),
-            TextColor.color(ORANGE),
-            TextColor.color(BLOOD_ORANGE)
-    };
-
-    // LevelBlock
-    public static final TextColor[] LBLOCK_TIMER_COLORS = {
-            TextColor.color(LIME),
-            TextColor.color(DARK_GREEN)
-    };
 
     // LevelBorder
     public static final TextColor[] LBORDER_TIMER_COLORS = {

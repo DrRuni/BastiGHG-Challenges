@@ -470,7 +470,7 @@ public class LevelBlockDataManager {
 
         config.set("event-started", false);
         config.set("respawn-revision", null);
-        config.set("timer.seconds", 0);
+        config.set("timer.seconds", 0L);
 
         for (String worldName : List.of(
                 "world_levelblock",
@@ -487,7 +487,11 @@ public class LevelBlockDataManager {
         saveFile();
     }
 
-    private void saveFile() {
+    public FileConfiguration getData() {
+        return config;
+    }
+
+    public void saveFile() {
 
         try {
 

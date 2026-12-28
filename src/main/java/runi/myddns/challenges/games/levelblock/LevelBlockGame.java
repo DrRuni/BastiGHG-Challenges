@@ -12,8 +12,10 @@ import runi.myddns.challenges.core.display.LobbyDisplayManager;
 import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.respawn.GameRespawnDefinition;
 import runi.myddns.challenges.core.respawn.RespawnManager;
+import runi.myddns.challenges.core.timer.GameTimerDisplay;
 import runi.myddns.challenges.core.timer.GameTimerManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
+import runi.myddns.challenges.core.utils.GameColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.core.language.LanguageManager;
@@ -42,8 +44,8 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
     private LevelBlockCommand levelBlockCommand;
     private final LevelBlockGameManager gameManager;
     private PlayerListener playerListener;
-    private final GameTimerManager gameTimerManager;
-    private final TimerManager timerManager;
+    private final GameTimerManager timerManager;
+    private final GameTimerDisplay timerDisplayManager;
     private PortalListener portalListener;
     private final LanguageManager languageManager;
     private final GameSettingsGUI gameSettingsGUI;
@@ -57,11 +59,10 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         this.languageManager = plugin.getLanguageManager().forGroup(getId());
         this.borderManager = new BorderManager(this);
         this.gameManager = new LevelBlockGameManager(this, borderManager);
-        this.gameTimerManager = new GameTimerManager(plugin, getId());
-        this.timerManager = new TimerManager(this, gameTimerManager);
+        this.timerManager = new GameTimerManager(plugin, getId(), borderManager.getDataManager()::getData, borderManager.getDataManager()::saveFile);
+        this.timerDisplayManager = new GameTimerDisplay(plugin, timerManager, getId(), gameManager::isStarted, GameColor.LEVEL_BLOCK.getTimerColors());
         this.gameSettingsGUI = new GameSettingsGUI(plugin, this);
-        this.worldSettingsManager =
-                new GameWorldSettingsManager(plugin, getId(), List.of(
+        this.worldSettingsManager = new GameWorldSettingsManager(plugin, getId(), List.of(
                                 GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName(),
                                 GameWorldDefinition.LEVEL_BLOCK_NETHER.worldName(),
                                 GameWorldDefinition.LEVEL_BLOCK_END.worldName()
@@ -168,7 +169,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
                                             .getDataManager()
                                             .load();
 
-                                    gameTimerManager.load();
+                                    timerManager.load();
                                 },
 
                                 () -> runStep("loading.overworld",
@@ -355,7 +356,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         plugin.getGameStateManager()
                 .setLoaded(true);
 
-        timerManager.start();
+        timerDisplayManager.start();
 
         lobbyDisplayManager.setLoadReady(
                 getDisplayName()
@@ -390,8 +391,12 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
 
     @Override
     public void shutdown() {
-        gameTimerManager.pause();
-        timerManager.stop();
+
+        if (timerManager.isRunning()) {
+            timerManager.pause();
+        }
+
+        timerDisplayManager.stop();
     }
 
     @Override
@@ -404,8 +409,8 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
 
         cancelGameTasks();
 
-        gameTimerManager.pause();
-        timerManager.stop();
+        timerManager.pause();
+        timerDisplayManager.stop();
 
         moveListener = null;
         portalListener = null;
@@ -510,7 +515,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         }
 
         if (gameManager.isStarted()) {
-            gameTimerManager.resume();
+            timerManager.resume();
         }
 
         gameTasks.add(
@@ -545,10 +550,10 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
 
         borderManager.removePlayerView(player);
 
-        timerManager.clear(player);
+        timerDisplayManager.clear(player);
 
         if (!hasOtherPlayers(player)) {
-            gameTimerManager.pause();
+            timerManager.pause();
         }
     }
 
@@ -637,10 +642,12 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
 
     public void resetPlayerData() {
 
+        timerManager.pause();
+        timerDisplayManager.clearAll();
+
         borderManager.getDataManager().resetAll();
 
-        gameTimerManager.reset();
-        timerManager.clearAll();
+        timerManager.load();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!isLevelBlockPlayer(player)) continue;
@@ -660,9 +667,12 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
 
     public void resetWorldData() {
 
+        timerManager.pause();
+        timerDisplayManager.clearAll();
+
         borderManager.getDataManager().resetAll();
-        gameTimerManager.reset();
-        timerManager.clearAll();
+
+        timerManager.load();
         borderManager.getLineManager().reset();
         borderManager.getDisplayManager().refreshAll();
         borderManager.getLineManager().refreshAll();
@@ -736,7 +746,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
     public ChallengeMain getPlugin() { return plugin;}
     public BorderManager getBorderManager() { return borderManager;}
     public LevelBlockGameManager getLevelBlockGameManager() { return gameManager;}
-    public GameTimerManager getTimerManager() { return gameTimerManager;}
-    public TimerManager getTimerDisplayManager() { return timerManager;}
+    public GameTimerManager getTimerManager() { return timerManager;}
+    public GameTimerDisplay getTimerDisplayManager() { return timerDisplayManager;}
     public LanguageManager getLanguageManager() { return languageManager;}
 }
