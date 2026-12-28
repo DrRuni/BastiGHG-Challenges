@@ -50,7 +50,6 @@ public class PlayerRespawnListener implements Listener {
 
         int phase = game.getEventResume().loadPhase();
 
-        // Lobby
         if (phase == ResumeManager.PHASE_LOBBY) {
             return lobbySpawn();
         }
@@ -60,7 +59,6 @@ public class PlayerRespawnListener implements Listener {
 
         String teamWorld = getTeamWorldName(team);
 
-        // Spieler ohne gültiges Team
         if (teamWorld == null) {
             return lobbySpawn();
         }
@@ -89,10 +87,8 @@ public class PlayerRespawnListener implements Listener {
                     return null;
                 }
 
-                // Eigenes Teambett
                 target = getTeamBedSpawn(player, teamWorld);
 
-                // Teamweltspawn
                 if (target == null) {
 
                     target = getTeamWorldSpawn(teamWorld);
