@@ -38,6 +38,17 @@ public final class RespawnManager implements Listener {
 
         Location respawn = switch (definition.respawnMode()) {
 
+            case CUSTOM -> {
+
+                var game = plugin.getGameManager()
+                        .getGame(definition.gameId());
+
+                yield game instanceof GameRespawnDefinition.CustomSource source
+                        && game.isLoaded()
+                        ? source.resolveRespawn(event)
+                        : null;
+            }
+
             case BORDER_CENTER, START_LOCATION ->
                     borderRespawn(event, definition);
 

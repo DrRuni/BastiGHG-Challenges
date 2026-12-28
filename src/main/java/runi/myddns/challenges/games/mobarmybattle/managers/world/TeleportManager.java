@@ -28,31 +28,22 @@ public class TeleportManager {
         );
 
         if (worldName.equalsIgnoreCase("world_mobarmy_lobby")) {
-            teleportToLobbySpawn(player, world);
+            player.teleport(getLobbySpawn(world));
         } else {
             player.teleport(world.getSpawnLocation());
         }
     }
 
-    private static void teleportToLobbySpawn(Player player, World world) {
+    public static Location getLobbySpawn(World world) {
 
-        double minX = 3.0;
-        double minY = 69.0;
-        double minZ = -2.5;
-
-        double maxX = 6.0;
-        double maxY = 69.0;
-        double maxZ = 0.5;
-
-        float yaw = -90.0f;
-        float pitch = 0.0f;
-
-        double x = random(minX, maxX);
-        double y = random(minY, maxY);
-        double z = random(minZ, maxZ);
-
-        Location loc = new Location(world, x, y, z, yaw, pitch);
-        player.teleport(loc);
+        return new Location(
+                world,
+                random(3.0, 6.0),
+                69.0,
+                random(-2.5, 0.5),
+                -90.0f,
+                0.0f
+        );
     }
 
     public static void teleportToWaveSelection(

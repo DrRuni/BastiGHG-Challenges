@@ -13,12 +13,13 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityResurrectEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
+import runi.myddns.challenges.games.mobarmybattle.managers.world.TeleportManager;
 
 import java.io.File;
 import java.util.Locale;
-import java.util.concurrent.ThreadLocalRandom;
 
 @SuppressWarnings("unused")
 public class PlayerRespawnListener implements Listener {
@@ -29,139 +30,122 @@ public class PlayerRespawnListener implements Listener {
         this.game = game;
     }
 
-    @EventHandler
-    public void onRespawn(PlayerRespawnEvent e) {
-        Player player = e.getPlayer();
+    public Location resolveRespawn(PlayerRespawnEvent event) {
 
-        if (!game.isMobArmyPlayer(player)) return;
+        Player player = event.getPlayer();
+
+        if (!game.isMobArmyPlayer(player)) return null;
 
         Bukkit.getScheduler().runTask(
                 game.getPlugin(),
-                () -> game.getWorldSettingsManager()
-                        .applyPlayerSettings(player)
+                () -> {
+
+                    if (canApply(player)) {
+
+                        game.getWorldSettingsManager()
+                                .applyPlayerSettings(player);
+                    }
+                }
         );
-
-        Location deathLocation = player.getLocation();
-        World deathWorld = deathLocation.getWorld();
-
-        if (deathWorld == null) return;
 
         int phase = game.getEventResume().loadPhase();
 
+        // Lobby
         if (phase == ResumeManager.PHASE_LOBBY) {
-            Location lobbySpawn = getLobbySpawnFromFile();
+            return lobbySpawn();
+        }
 
-            if (lobbySpawn != null) {
-                e.setRespawnLocation(lobbySpawn);
-            } else {
-                World world = Bukkit.getWorld("world_mobarmy_lobby");
+        String team = game.getTeamManager()
+                .getPlayerTeam(player);
 
-                if (world != null) {
-                    e.setRespawnLocation(world.getSpawnLocation());
+        String teamWorld = getTeamWorldName(team);
+
+        // Spieler ohne gültiges Team
+        if (teamWorld == null) {
+            return lobbySpawn();
+        }
+
+        Location target;
+
+        switch (phase) {
+
+            // ====================================================
+            // TEAMWELT
+            // ====================================================
+
+            case ResumeManager.PHASE_TEAMWELT -> {
+
+                World anchorWorld =
+                        event.getRespawnLocation().getWorld();
+
+                // Gültiger Respawnanker im eigenen Nether
+                if (event.isAnchorSpawn()
+                        && player.getWorld().getEnvironment()
+                        == World.Environment.NETHER
+                        && anchorWorld != null
+                        && anchorWorld.getName()
+                        .equalsIgnoreCase(teamWorld + "_nether")) {
+
+                    return null;
+                }
+
+                // Eigenes Teambett
+                target = getTeamBedSpawn(player, teamWorld);
+
+                // Teamweltspawn
+                if (target == null) {
+
+                    target = getTeamWorldSpawn(teamWorld);
                 }
             }
 
-            return;
-        }
+            // ====================================================
+            // WAVEAUSWAHL
+            // ====================================================
 
-        String team = game.getTeamManager().getPlayerTeam(player);
-        String teamWorldName = getTeamWorldName(team);
+            case ResumeManager.PHASE_WAVEAUSWAHL -> {
 
-        if (phase >= ResumeManager.PHASE_TEAMWELT && phase <= ResumeManager.PHASE_ARENA) {
-            if (team == null || team.equalsIgnoreCase("Kein Team")
-                    || (!team.equalsIgnoreCase("Rot") && !team.equalsIgnoreCase("Blau"))) {
+                target = getWaveAuswahlTeamSpawnFromFile(player);
 
-                Location lobbySpawn = getLobbySpawnFromFile();
-                if (lobbySpawn != null) {
-                    e.setRespawnLocation(lobbySpawn);
-                }
-                return;
-            }
-        }
-
-        if (phase == ResumeManager.PHASE_TEAMWELT) {
-
-            if (deathWorld.getEnvironment() == World.Environment.NETHER) {
-                Location vanillaRespawn =
-                        e.getRespawnLocation();
-
-                if (e.isAnchorSpawn()
-                        && vanillaRespawn.getWorld() != null
-                        && vanillaRespawn.getWorld().getName()
-                        .equalsIgnoreCase(teamWorldName + "_nether")) {
-
-                    return;
-                }
-            }
-
-            Location teamBed = getTeamBedSpawn(player, teamWorldName);
-
-            if (teamBed != null) {
-                e.setRespawnLocation(teamBed);
-                return;
-            }
-
-            Location teamWorldSpawn = getTeamWorldSpawn(teamWorldName);
-
-            if (teamWorldSpawn != null) {
-                e.setRespawnLocation(teamWorldSpawn);
-                return;
-            }
-
-            Location lobbySpawn = getLobbySpawnFromFile();
-
-            if (lobbySpawn != null) {
-                e.setRespawnLocation(lobbySpawn);
-            }
-
-            return;
-        }
-
-        if (phase == ResumeManager.PHASE_WAVEAUSWAHL) {
-            Location waveSpawn = getWaveAuswahlTeamSpawnFromFile(player);
-
-            if (waveSpawn != null) {
-                e.setRespawnLocation(waveSpawn);
-            } else {
-                Location lobbySpawn = getLobbySpawnFromFile();
-                if (lobbySpawn != null) {
-                    e.setRespawnLocation(lobbySpawn);
-                }
-            }
-
-            giveArenaCompassAfterRespawn(player);
-            return;
-        }
-
-        if (phase == ResumeManager.PHASE_ARENA) {
-            Location arenaBed = getArenaBedSpawn(player);
-
-            if (arenaBed != null) {
-                e.setRespawnLocation(arenaBed);
                 giveArenaCompassAfterRespawn(player);
-                return;
             }
 
-            Location arenaSpawn = getArenaTeamSpawnFromFile(player);
+            // ====================================================
+            // ARENA
+            // ====================================================
 
-            if (arenaSpawn != null) {
-                e.setRespawnLocation(arenaSpawn);
-            } else {
-                Location lobbySpawn = getLobbySpawnFromFile();
-                if (lobbySpawn != null) {
-                    e.setRespawnLocation(lobbySpawn);
+            case ResumeManager.PHASE_ARENA -> {
+
+                target = getArenaBedSpawn(player);
+
+                if (target == null) {
+
+                    target = getArenaTeamSpawnFromFile(player);
                 }
+
+                giveArenaCompassAfterRespawn(player);
             }
 
-            giveArenaCompassAfterRespawn(player);
-            return;
+            // ====================================================
+            // FALLBACK
+            // ====================================================
+
+            default -> {
+
+                return lobbySpawn();
+            }
         }
 
-        Location lobbySpawn = getLobbySpawnFromFile();
+        return target != null
+                ? target
+                : lobbySpawn();
+    }
 
-        if (lobbySpawn != null) {
-            e.setRespawnLocation(lobbySpawn);
-        }
+    private boolean canApply(Player player) {
+
+        return game.isLoaded()
+                && player.isOnline()
+                && game.isMobArmyPlayer(player);
     }
 
     @EventHandler
@@ -175,8 +159,10 @@ public class PlayerRespawnListener implements Listener {
             return;
         }
 
+        if (!canApply(player)) return;
+
         Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
-            if (!player.isOnline()) {
+            if (!canApply(player)) {
                 return;
             }
 
@@ -188,14 +174,17 @@ public class PlayerRespawnListener implements Listener {
     @EventHandler
     public void onMilkDrink(PlayerItemConsumeEvent event) {
 
+        if (event.isCancelled()) return;
+
         if (event.getItem().getType() != Material.MILK_BUCKET) {
             return;
         }
 
         Player player = event.getPlayer();
+        if (!canApply(player)) return;
 
         Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
-            if (!player.isOnline()) {
+            if (!canApply(player)) {
                 return;
             }
 
@@ -204,50 +193,15 @@ public class PlayerRespawnListener implements Listener {
         }, 2L);
     }
 
-    private Location getLobbySpawnFromFile() {
-        File file = new File( game.getDataFolder(), "spawns.yml");
+    private Location lobbySpawn() {
 
-        if (!file.exists()) {
-            game.getPlugin().getLogger().warning("spawns.yml wurde nicht gefunden!");
-            return null;
-        }
+        World world = Bukkit.getWorld(
+                GameWorldDefinition.MOB_ARMY_LOBBY.worldName()
+        );
 
-        FileConfiguration config = YamlConfiguration.loadConfiguration(file);
-
-        ConfigurationSection section = config.getConfigurationSection("lobby-spawn");
-        if (section == null) {
-            game.getPlugin().getLogger().warning("lobbyspawn wurde in spawns.yml nicht gefunden!");
-            return null;
-        }
-
-        String worldName = section.getString("world");
-        if (worldName == null) {
-            game.getPlugin().getLogger().warning("lobbyspawn.world fehlt in spawns.yml!");
-            return null;
-        }
-
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) {
-            game.getPlugin().getLogger().warning("Lobby-Welt '" + worldName + "' wurde nicht gefunden!");
-            return null;
-        }
-
-        ConfigurationSection min = section.getConfigurationSection("min");
-        ConfigurationSection max = section.getConfigurationSection("max");
-
-        if (min == null || max == null) {
-            game.getPlugin().getLogger().warning("lobbyspawn.min oder lobbyspawn.max fehlt in spawns.yml!");
-            return null;
-        }
-
-        double x = random(min.getDouble("x"), max.getDouble("x"));
-        double y = random(min.getDouble("y"), max.getDouble("y"));
-        double z = random(min.getDouble("z"), max.getDouble("z"));
-
-        float yaw = (float) section.getDouble("yaw", 0.0);
-        float pitch = (float) section.getDouble("pitch", 0.0);
-
-        return new Location(world, x, y, z, yaw, pitch);
+        return world == null
+                ? null
+                : TeleportManager.getLobbySpawn(world);
     }
 
     private Location getWaveAuswahlTeamSpawnFromFile(Player player) {
@@ -342,8 +296,12 @@ public class PlayerRespawnListener implements Listener {
     }
 
     private void giveArenaCompassAfterRespawn(Player player) {
+
+        if (!canApply(player)) return;
+
         Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
-            if (!player.isOnline()) return;
+
+            if (!canApply(player)) return;
 
             if (!game.getWorldSettings().isArenaCompassEnabled()) {
                 return;
@@ -351,15 +309,6 @@ public class PlayerRespawnListener implements Listener {
 
             game.getArenaCompassManager().giveMonsterCompass(player);
         }, 2L);
-    }
-
-    private double random(double min, double max) {
-        if (min == max) return min;
-
-        return ThreadLocalRandom.current().nextDouble(
-                Math.min(min, max),
-                Math.max(min, max)
-        );
     }
 
     private String getTeamWorldName(String team) {

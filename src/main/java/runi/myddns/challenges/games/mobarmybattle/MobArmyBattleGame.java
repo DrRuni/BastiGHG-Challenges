@@ -1,15 +1,19 @@
 package runi.myddns.challenges.games.mobarmybattle;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.display.LobbyDisplayManager;
 import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.language.LanguageManager;
+import runi.myddns.challenges.core.respawn.GameRespawnDefinition;
+import runi.myddns.challenges.core.respawn.RespawnManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
 import runi.myddns.challenges.games.mobarmybattle.commands.*;
@@ -23,7 +27,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-public class MobArmyBattleGame implements ChallengeGame {
+public class MobArmyBattleGame implements ChallengeGame,
+        GameRespawnDefinition.CustomSource {
 
     private final ChallengeMain plugin;
     private final List<Listener> registeredListeners = new ArrayList<>();
@@ -67,6 +72,7 @@ public class MobArmyBattleGame implements ChallengeGame {
     private TeamEquipmentManager teamEquipmentManager;
     private TeamEquipmentGUI teamEquipmentGUI;
     private PlayerListener playerListener;
+    private final PlayerRespawnListener respawnListener = new PlayerRespawnListener(this);
     private ChestRandomizerManager chestRandomizerManager;
     private ButtonManager buttonManager;
 
@@ -291,7 +297,7 @@ public class MobArmyBattleGame implements ChallengeGame {
     private void registerListeners() {
         registerListener(new PauseListener(this));
         registerListener(playerListener);
-        registerListener(new PlayerRespawnListener(this));
+        registerListener(respawnListener);
         registerListener(new TeamPortalListener(this));
         registerListener(arenaBuildProtectionManager);
         registerListener(blockRandomizerManager);
@@ -405,6 +411,7 @@ public class MobArmyBattleGame implements ChallengeGame {
     private void finishLoading() {
         loaded = true;
         loading = false;
+        RespawnManager.ensureRegistered(plugin);
         plugin.getGameStateManager().setLoaded(true);
 
         lobbyDisplayManager.setLoadReady(getDisplayName());
@@ -638,6 +645,12 @@ public class MobArmyBattleGame implements ChallengeGame {
         }
 
         return false;
+    }
+
+    @Override
+    public Location resolveRespawn(PlayerRespawnEvent event) {
+
+        return respawnListener.resolveRespawn(event);
     }
 
     public boolean isMobArmyPlayer(Player player) {

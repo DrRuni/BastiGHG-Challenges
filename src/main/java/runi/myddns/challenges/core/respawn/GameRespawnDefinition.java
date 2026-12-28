@@ -15,6 +15,13 @@ public record GameRespawnDefinition(
         boolean findSafeLocation
 ) {
 
+    public interface CustomSource {
+
+        org.bukkit.Location resolveRespawn(
+                org.bukkit.event.player.PlayerRespawnEvent event
+        );
+    }
+
     public interface BorderSource {
 
         boolean isBorderActive();
@@ -34,6 +41,7 @@ public record GameRespawnDefinition(
     }
 
     public enum RespawnMode {
+        CUSTOM,
         WORLD_SPAWN,
         BORDER_CENTER,
         START_LOCATION,
@@ -50,6 +58,22 @@ public record GameRespawnDefinition(
         return respawnMode == RespawnMode.BORDER_CENTER
                 || respawnMode == RespawnMode.START_LOCATION;
     }
+
+    // ============================================================
+    // MOB ARMY BATTLE
+    // ============================================================
+
+    public static final GameRespawnDefinition MOB_ARMY_BATTLE =
+            new GameRespawnDefinition(
+                    "mobarmybattle",
+                    true,  // Zentrale Respawn-Verwaltung
+                    true,  // Bett-Respawn
+                    true,  // Anker-Respawn
+                    RespawnMode.CUSTOM,
+                    RespawnDataSource.GAME_DATA,
+                    GameWorldDefinition.MOB_ARMY_LOBBY,
+                    false  // Individuelle Spawn-Berechnung
+            );
 
     // ============================================================
     // LEVEL BORDER
@@ -105,6 +129,7 @@ public record GameRespawnDefinition(
 
     public static final List<GameRespawnDefinition> ALL =
             List.of(
+                    MOB_ARMY_BATTLE,
                     LEVEL_BORDER,
                     LEVEL_BLOCK,
                     CHUNK_RANDOMIZER
