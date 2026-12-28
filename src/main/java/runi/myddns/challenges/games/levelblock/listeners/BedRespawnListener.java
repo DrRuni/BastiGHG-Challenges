@@ -6,12 +6,12 @@ import org.bukkit.block.data.type.Bed;
 import runi.myddns.challenges.games.levelblock.LevelBlockGame;
 
 /** Gemeinsame Berechnung der sicheren Position auf dem Kopfteil eines Bettes. */
-final class BedRespawnListener {
+public final class BedRespawnListener {
 
     private BedRespawnListener() {
     }
 
-    static Location topOfBed(LevelBlockGame game, Block block, Location facing) {
+    public static Location topOfBed(LevelBlockGame game, Block block, Location facing) {
         if (block == null || facing == null || !(block.getBlockData() instanceof Bed bed)) {
             return null;
         }
@@ -45,7 +45,7 @@ final class BedRespawnListener {
         );
     }
 
-    static Location nearBedSpawn(LevelBlockGame game, Location spawn, Location facing) {
+    public static Location nearBedSpawn(LevelBlockGame game, Location spawn, Location facing) {
         if (spawn == null || spawn.getWorld() == null) return null;
 
         // Zuerst den exakten gespeicherten Bettblock prüfen.

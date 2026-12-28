@@ -87,6 +87,7 @@ public class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBedLeave(PlayerBedLeaveEvent event) {
+        if (!game.getLevelBlockGameManager().isStarted()) return;
         Player player = event.getPlayer();
         if (!game.isLevelBlockPlayer(player)) return;
         if (!player.getWorld().getName().equalsIgnoreCase(
@@ -95,7 +96,6 @@ public class PlayerListener implements Listener {
         Block bedBlock = event.getBed();
         if (BedRespawnListener.topOfBed(game, bedBlock, player.getLocation()) == null) return;
 
-        // Vanilla setzt die Aufstehposition nach dem Event fest.
         Bukkit.getScheduler().runTask(game.getPlugin(), () -> {
             if (!player.isOnline() || !game.isLevelBlockPlayer(player)) return;
             if (!player.getWorld().equals(bedBlock.getWorld())) return;

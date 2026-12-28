@@ -5,10 +5,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
 import runi.myddns.challenges.core.display.LobbyDisplayManager;
 import runi.myddns.challenges.core.game.ChallengeGame;
+import runi.myddns.challenges.core.respawn.GameRespawnDefinition;
+import runi.myddns.challenges.core.respawn.RespawnManager;
 import runi.myddns.challenges.core.timer.GameTimerManager;
 import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.core.world.GameWorldDefinition;
@@ -25,7 +28,7 @@ import java.util.Collection;
 
 import static runi.myddns.challenges.core.utils.DisplayColor.*;
 
-public class LevelBlockGame implements ChallengeGame {
+public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.BorderSource {
 
     private final ChallengeMain plugin;
     private final List<Listener> registeredListeners = new ArrayList<>();
@@ -39,7 +42,6 @@ public class LevelBlockGame implements ChallengeGame {
     private LevelBlockCommand levelBlockCommand;
     private final LevelBlockGameManager gameManager;
     private PlayerListener playerListener;
-    private RespawnListener respawnListener;
     private final GameTimerManager gameTimerManager;
     private final TimerManager timerManager;
     private PortalListener portalListener;
@@ -248,13 +250,11 @@ public class LevelBlockGame implements ChallengeGame {
         portalListener = new PortalListener(this);
         borderBlockListener = new BorderBlockListener(this);
         playerListener = new PlayerListener(this);
-        respawnListener = new RespawnListener(this);
 
         registerListener(moveListener);
         registerListener(portalListener);
         registerListener(borderBlockListener);
         registerListener(playerListener);
-        registerListener(respawnListener);
         registerListener(gameSettingsGUI);
     }
 
@@ -350,6 +350,8 @@ public class LevelBlockGame implements ChallengeGame {
         loaded = true;
         loading = false;
 
+        RespawnManager.ensureRegistered(plugin);
+
         plugin.getGameStateManager()
                 .setLoaded(true);
 
@@ -409,7 +411,6 @@ public class LevelBlockGame implements ChallengeGame {
         portalListener = null;
         borderBlockListener = null;
         playerListener = null;
-        respawnListener = null;
 
         PluginCommand command =
                 plugin.getCommand("levelblock");
@@ -665,6 +666,69 @@ public class LevelBlockGame implements ChallengeGame {
         borderManager.getLineManager().reset();
         borderManager.getDisplayManager().refreshAll();
         borderManager.getLineManager().refreshAll();
+    }
+
+    @Override
+    public boolean isBorderActive() {
+
+        return isLoaded() && gameManager.isStarted();
+    }
+
+    @Override
+    public Location borderCenter() {
+
+        World world = Bukkit.getWorld(
+                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
+        );
+
+        return borderManager.getStartLocation(world);
+    }
+
+    @Override
+    public String respawnRevision() {
+
+        return borderManager.getDataManager()
+                .getRespawnRevision();
+    }
+
+    @Override
+    public Location bedSpawn(PlayerRespawnEvent event) {
+
+        World world = Bukkit.getWorld(
+                GameWorldDefinition.LEVEL_BLOCK_OVERWORLD.worldName()
+        );
+
+        if (world == null) return null;
+
+        Location target = event.getRespawnLocation();
+
+        Location stored =
+                event.getPlayer().getRespawnLocation();
+
+        if (stored != null && world.equals(stored.getWorld())) {
+
+            Location top = BedRespawnListener.topOfBed(
+                    this,
+                    stored.getBlock(),
+                    target
+            );
+
+            if (top != null) {
+                return top;
+            }
+        }
+
+        if (!event.isBedSpawn()
+                || !world.equals(target.getWorld())) {
+
+            return null;
+        }
+
+        return BedRespawnListener.nearBedSpawn(
+                this,
+                target,
+                target
+        );
     }
 
     @Override

@@ -4,6 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import runi.myddns.challenges.core.respawn.RespawnManager;
 import runi.myddns.challenges.games.levelblock.LevelBlockGame;
 
 import java.io.File;
@@ -179,7 +180,17 @@ public class LevelBlockDataManager {
         return eventStarted;
     }
 
+    public String getRespawnRevision() {
+
+        return config.getString(
+                "respawn-revision"
+        );
+    }
+
     public void setEventStarted(boolean eventStarted) {
+
+        boolean started = eventStarted && !this.eventStarted;
+
         this.eventStarted = eventStarted;
 
         config.set(
@@ -187,7 +198,22 @@ public class LevelBlockDataManager {
                 eventStarted
         );
 
+        if (started) {
+
+            config.set(
+                    "respawn-revision",
+                    UUID.randomUUID().toString()
+            );
+        }
+
         saveFile();
+
+        if (started) {
+
+            RespawnManager.invalidateSpawns(
+                    game.getId()
+            );
+        }
     }
 
     public void saveStartLocation(
@@ -443,6 +469,7 @@ public class LevelBlockDataManager {
         unlockedBlocks.clear();
 
         config.set("event-started", false);
+        config.set("respawn-revision", null);
         config.set("timer.seconds", 0);
 
         for (String worldName : List.of(

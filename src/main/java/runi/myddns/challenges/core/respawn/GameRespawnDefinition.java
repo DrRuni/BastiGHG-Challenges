@@ -22,17 +22,33 @@ public record GameRespawnDefinition(
         org.bukkit.Location borderCenter();
 
         String respawnRevision();
+
+        default org.bukkit.Location bedSpawn(
+                org.bukkit.event.player.PlayerRespawnEvent event
+        ) {
+
+            return event.isBedSpawn()
+                    ? event.getRespawnLocation()
+                    : null;
+        }
     }
 
     public enum RespawnMode {
         WORLD_SPAWN,
         BORDER_CENTER,
+        START_LOCATION,
         LAST_ACTIVE_CHUNK
     }
 
     public enum RespawnDataSource {
         WORLD,
         GAME_DATA
+    }
+
+    public boolean usesRevision() {
+
+        return respawnMode == RespawnMode.BORDER_CENTER
+                || respawnMode == RespawnMode.START_LOCATION;
     }
 
     // ============================================================
@@ -49,6 +65,22 @@ public record GameRespawnDefinition(
                     RespawnDataSource.GAME_DATA,
                     GameWorldDefinition.LEVEL_BORDER_OVERWORLD,
                     false  // Bisheriges Spawnverhalten beibehalten
+            );
+
+    // ============================================================
+    // LEVEL BLOCK
+    // ============================================================
+
+    public static final GameRespawnDefinition LEVEL_BLOCK =
+            new GameRespawnDefinition(
+                    "levelblock",
+                    true,  // Zentrale Respawn-Verwaltung
+                    true,  // Bett-Respawn
+                    true,  // Anker-Respawn
+                    RespawnMode.START_LOCATION,
+                    RespawnDataSource.GAME_DATA,
+                    GameWorldDefinition.LEVEL_BLOCK_OVERWORLD,
+                    false  // Gespeicherte Startposition verwenden
             );
 
     // ============================================================
@@ -74,6 +106,7 @@ public record GameRespawnDefinition(
     public static final List<GameRespawnDefinition> ALL =
             List.of(
                     LEVEL_BORDER,
+                    LEVEL_BLOCK,
                     CHUNK_RANDOMIZER
             );
 
