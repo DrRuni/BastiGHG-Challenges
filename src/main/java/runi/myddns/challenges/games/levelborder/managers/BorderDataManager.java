@@ -277,22 +277,6 @@ public class BorderDataManager {
         save();
     }
 
-    public long getTimerSeconds() {
-        return dataCfg.getLong(
-                "timer.seconds",
-                0
-        );
-    }
-
-    public void setTimer(long seconds) {
-        dataCfg.set(
-                "timer.seconds",
-                seconds
-        );
-
-        save();
-    }
-
     public int getTotalLevelSum() {
 
         int total = 0;
@@ -333,7 +317,11 @@ public class BorderDataManager {
         }
     }
 
-    private void save() {
+    public YamlConfiguration getData() {
+        return dataCfg;
+    }
+
+    public void save() {
         String marker = "__LEVELBORDER_EMPTY__";
 
         String[] worlds = {

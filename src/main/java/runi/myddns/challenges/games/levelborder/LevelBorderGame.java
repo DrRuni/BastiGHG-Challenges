@@ -12,10 +12,13 @@ import runi.myddns.challenges.core.files.PluginFileManager;
 import runi.myddns.challenges.core.game.ChallengeGame;
 import runi.myddns.challenges.core.respawn.GameRespawnDefinition;
 import runi.myddns.challenges.core.respawn.RespawnManager;
-import runi.myddns.challenges.core.utils.ConsoleColor;
-import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.language.LanguageManager;
+import runi.myddns.challenges.core.world.GameWorldDefinition;
 import runi.myddns.challenges.core.world.GameWorldSettingsManager;
+import runi.myddns.challenges.core.timer.GameTimerManager;
+import runi.myddns.challenges.core.timer.GameTimerDisplay;
+import runi.myddns.challenges.core.utils.GameColor;
+import runi.myddns.challenges.core.utils.ConsoleColor;
 import runi.myddns.challenges.games.levelborder.commands.LevelBorderCommand;
 import runi.myddns.challenges.games.levelborder.commands.ScoreboardCommand;
 import runi.myddns.challenges.games.levelborder.gui.GameSettingsGUI;
@@ -40,7 +43,8 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
     private BorderDataManager dataManager;
     private LevelBorderManager borderManager;
     private ScoreboardManager scoreboardManager;
-    private TimerManager timerManager;
+    private GameTimerManager timerManager;
+    private GameTimerDisplay timerDisplayManager;
     private MobSpawnManager mobSpawnManager;
     private PlayerListener playerListener;
     private final GameSettingsGUI gameSettingsGUI;
@@ -171,11 +175,42 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
     }
 
     private void initializeManagers() {
+
         dataManager = new BorderDataManager(this);
-        scoreboardManager = new ScoreboardManager(this, dataManager);
-        timerManager = new TimerManager(this, dataManager);
-        borderManager = new LevelBorderManager(this, dataManager);
-        mobSpawnManager = new MobSpawnManager(this, dataManager, borderManager);
+
+        scoreboardManager = new ScoreboardManager(
+                this,
+                dataManager
+        );
+
+        borderManager = new LevelBorderManager(
+                this,
+                dataManager
+        );
+
+        mobSpawnManager = new MobSpawnManager(
+                this,
+                dataManager,
+                borderManager
+        );
+
+        timerManager = new GameTimerManager(
+                plugin,
+                getId(),
+                dataManager::getData,
+                dataManager::save,
+                () -> dataManager.isActive() && !hasNoPlayers()
+        );
+
+        timerDisplayManager = new GameTimerDisplay(
+                plugin,
+                timerManager,
+                getId(),
+                dataManager::isActive,
+                GameColor.LEVEL_BORDER.getTimerColors()
+        );
+
+        timerManager.load();
     }
 
     private void registerListeners() {
@@ -269,7 +304,8 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
         RespawnManager.ensureRegistered(plugin);
         loading = false;
         plugin.getGameStateManager().setLoaded(true);
-
+        timerManager.resume();
+        timerDisplayManager.start();
         plugin.getLobbyDisplayManager().setLoadReady(getDisplayName());
         plugin.getLobbyDisplayManager().sendGameInfoHint(this);
 
@@ -292,8 +328,13 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
 
     @Override
     public void shutdown() {
-        if (timerManager != null) {
-            timerManager.stop();
+
+        if (timerManager != null && timerManager.isRunning()) {
+            timerManager.pause();
+        }
+
+        if (timerDisplayManager != null) {
+            timerDisplayManager.stop();
         }
     }
 
@@ -302,7 +343,14 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
         if (!loaded) return;
 
         if (mobSpawnManager != null) mobSpawnManager.stop();
-        if (timerManager != null) timerManager.stop();
+
+        if (timerManager != null && timerManager.isRunning()) {
+            timerManager.pause();
+        }
+
+        if (timerDisplayManager != null) {
+            timerDisplayManager.stop();
+        }
 
         if (scoreboardManager != null) {
             scoreboardManager.stopUpdater();
@@ -330,6 +378,7 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
         plugin.getGameWorldManager().unloadGameWorlds(getId(), true);
 
         mobSpawnManager = null;
+        timerDisplayManager = null;
         timerManager = null;
         scoreboardManager = null;
         borderManager = null;
@@ -403,9 +452,18 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
 
     @Override
     public void leavePlayer(Player player) {
+
         if (player == null) return;
 
         scoreboardManager.removePlayer(player);
+
+        if (timerDisplayManager != null) {
+            timerDisplayManager.clear(player);
+        }
+
+        if (timerManager != null && !hasOtherPlayers(player)) {
+            timerManager.save();
+        }
     }
 
     @Override
@@ -452,6 +510,8 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
 
     public void resetPlayerData() {
 
+        timerManager.save();
+
         if (!new PluginFileManager(plugin).backupFile(
                 "games/levelborder/gamedata.yml")) {
             throw new IllegalStateException("LevelBorder backup failed.");
@@ -469,11 +529,19 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
         plugin.getPlayerGameDataManager().clearSavedLocations(getId());
         scoreboardManager.reset();
         borderManager.resetBorder(null);
-        timerManager.reset();
+
+        timerManager.pause();
+        timerDisplayManager.clearAll();
+
         restoreDefaultGameData();
+
+        timerManager.load();
+        timerManager.resume();
     }
 
     public void resetWorldData() {
+
+        timerManager.save();
 
         if (!new PluginFileManager(plugin).backupFile(
                 "games/levelborder/gamedata.yml")) {
@@ -518,4 +586,6 @@ public class LevelBorderGame implements ChallengeGame, GameRespawnDefinition.Bor
     public FileConfiguration getConfig() {return config;}
     public ChallengeMain getPlugin() {return plugin;}
     public LanguageManager getLanguageManager() {return languageManager;}
+    public GameTimerManager getTimerManager() { return timerManager;}
+    public GameTimerDisplay getTimerDisplayManager() { return timerDisplayManager;}
 }

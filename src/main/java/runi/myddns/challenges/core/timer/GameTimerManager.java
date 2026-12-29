@@ -7,15 +7,18 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
 public class GameTimerManager {
 
+    private static final int SAVE_INTERVAL_SECONDS = 10;
     private final JavaPlugin plugin;
     private final String gameId;
     private final Supplier<FileConfiguration> sharedData;
     private final Runnable saveData;
+    private final BooleanSupplier runningCondition;
     private int elapsed;
 
     private File file;
@@ -32,20 +35,47 @@ public class GameTimerManager {
             Supplier<FileConfiguration> sharedData,
             Runnable saveData
     ) {
+        this(
+                plugin,
+                gameId,
+                sharedData,
+                saveData,
+                () -> true
+        );
+    }
+
+    public GameTimerManager(
+            JavaPlugin plugin,
+            String gameId,
+            Supplier<FileConfiguration> sharedData,
+            Runnable saveData,
+            BooleanSupplier runningCondition
+    ) {
         if ((sharedData == null) != (saveData == null)) {
-            throw new IllegalArgumentException("Data source and save function must be provided together.");
+            throw new IllegalArgumentException(
+                    "Data source and save function must be provided together."
+            );
+        }
+
+        if (runningCondition == null) {
+            throw new IllegalArgumentException(
+                    "Running condition cannot be null."
+            );
         }
 
         this.plugin = plugin;
         this.gameId = gameId;
         this.sharedData = sharedData;
         this.saveData = saveData;
+        this.runningCondition = runningCondition;
     }
 
     public void load() {
+
+        elapsed = 0;
+
         if (sharedData != null) {
             seconds = sharedData.get().getLong("timer.seconds", 0L);
-            elapsed = 0;
             return;
         }
 
@@ -110,13 +140,17 @@ public class GameTimerManager {
 
     private void tick() {
 
+        if (!runningCondition.getAsBoolean()) {
+            return;
+        }
+
         seconds++;
 
-        if (sharedData == null) return;
+        if (sharedData != null) {
+            sharedData.get().set("timer.seconds", seconds);
+        }
 
-        sharedData.get().set("timer.seconds", seconds);
-
-        if (++elapsed >= 60) {
+        if (++elapsed >= SAVE_INTERVAL_SECONDS) {
             elapsed = 0;
             save();
         }

@@ -1,6 +1,5 @@
 package runi.myddns.challenges.core.utils;
 
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.boss.BarColor;
 
 @SuppressWarnings("unused")
@@ -163,12 +162,6 @@ public class DisplayColor {
     // ============================================================
     // GAME TIMER COLORS
     // ============================================================
-
-    // LevelBorder
-    public static final TextColor[] LBORDER_TIMER_COLORS = {
-            TextColor.color(LIGHT_BLUE),
-            TextColor.color(MIDNIGHT_BLUE)
-    };
 
     // MobArmyBattle
     public static final BarColor MAB_TIMER_COLOR = BarColor.BLUE;
