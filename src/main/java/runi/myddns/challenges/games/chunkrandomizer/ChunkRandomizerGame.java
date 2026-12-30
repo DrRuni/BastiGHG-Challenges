@@ -70,7 +70,7 @@ public class ChunkRandomizerGame implements ChallengeGame {
         this.difficultyManager = new DifficultyManager(gameSettingsManager, dataManager);
         this.mobExclusionGUI = new MobExclusionGUI(this);
         this.mobManager = new MobManager(plugin, startManager, dataManager, difficultyManager, this::onChallengeMobDefeated);
-        this.timerManager = new GameTimerManager(plugin, getId(), dataManager::getData, dataManager::save);
+        this.timerManager = new GameTimerManager(plugin, getId(), dataManager::getData, dataManager::save, () -> startManager.isStarted() && !hasNoPlayers());
         this.timerDisplayManager = new GameTimerDisplay(plugin, timerManager, getId(), startManager::isStarted, GameColor.CHUNK_RANDOMIZER.getTimerColors());
         this.randomizerManager = new ChallengeManager(plugin, borderManager, startManager, dataManager, this::startNextChunk);
         this.difficultySettingsGUI = new DifficultySettingsGUI(this);
@@ -486,6 +486,10 @@ public class ChunkRandomizerGame implements ChallengeGame {
     @Override
     public void leavePlayer(Player player) {
         timerDisplayManager.clear(player);
+
+        if (!hasOtherPlayers(player)) {
+            timerManager.save();
+        }
     }
 
     @Override

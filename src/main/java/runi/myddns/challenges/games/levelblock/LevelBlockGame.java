@@ -59,7 +59,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         this.languageManager = plugin.getLanguageManager().forGroup(getId());
         this.borderManager = new BorderManager(this);
         this.gameManager = new LevelBlockGameManager(this, borderManager);
-        this.timerManager = new GameTimerManager(plugin, getId(), borderManager.getDataManager()::getData, borderManager.getDataManager()::saveFile);
+        this.timerManager = new GameTimerManager(plugin, getId(), borderManager.getDataManager()::getData, borderManager.getDataManager()::saveFile, () -> gameManager.isStarted() && !hasNoPlayers());
         this.timerDisplayManager = new GameTimerDisplay(plugin, timerManager, getId(), gameManager::isStarted, GameColor.LEVEL_BLOCK.getTimerColors());
         this.gameSettingsGUI = new GameSettingsGUI(plugin, this);
         this.worldSettingsManager = new GameWorldSettingsManager(plugin, getId(), List.of(
@@ -356,6 +356,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         plugin.getGameStateManager()
                 .setLoaded(true);
 
+        timerManager.resume();
         timerDisplayManager.start();
 
         lobbyDisplayManager.setLoadReady(
@@ -514,10 +515,6 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
             }
         }
 
-        if (gameManager.isStarted()) {
-            timerManager.resume();
-        }
-
         gameTasks.add(
                 plugin.getServer()
                         .getScheduler()
@@ -553,7 +550,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         timerDisplayManager.clear(player);
 
         if (!hasOtherPlayers(player)) {
-            timerManager.pause();
+            timerManager.save();
         }
     }
 
@@ -648,6 +645,7 @@ public class LevelBlockGame implements ChallengeGame, GameRespawnDefinition.Bord
         borderManager.getDataManager().resetAll();
 
         timerManager.load();
+        timerManager.resume();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!isLevelBlockPlayer(player)) continue;

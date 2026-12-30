@@ -69,7 +69,6 @@ public class LevelBlockGameManager {
         borderManager.getDisplayManager().refreshAll();
         borderManager.getLineManager().refreshAll();
         dataManager.setEventStarted(true);
-        game.getTimerManager().resume();
         return true;
     }
 
