@@ -72,20 +72,6 @@ public class LevelBlockGameManager {
         return true;
     }
 
-//    public void resetGame(World world) {
-//        if (world == null) return;
-//
-//        dataManager.resetWorld(world);
-//        dataManager.setEventStarted(false);
-//
-//        game.getTimerManager().reset();
-//        game.getTimerDisplayManager().clearAll();
-//
-//        borderManager.getLineManager().reset();
-//        borderManager.getDisplayManager().refreshAll();
-//        borderManager.getLineManager().refreshAll();
-//    }
-
     public boolean isStarted() {
         return dataManager.isEventStarted();
     }
