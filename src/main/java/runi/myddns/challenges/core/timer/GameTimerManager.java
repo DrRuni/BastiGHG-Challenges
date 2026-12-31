@@ -13,6 +13,11 @@ import java.util.logging.Level;
 
 public class GameTimerManager {
 
+    public enum TimerMode {
+        COUNT_UP,
+        COUNT_DOWN
+    }
+
     private static final int SAVE_INTERVAL_SECONDS = 10;
     private final JavaPlugin plugin;
     private final String gameId;
@@ -23,7 +28,11 @@ public class GameTimerManager {
 
     private File file;
     private long seconds;
+    private long totalSeconds;
     private BukkitTask task;
+    private TimerMode mode = TimerMode.COUNT_UP;
+
+    private Runnable onTimerEnd;
 
     public GameTimerManager(JavaPlugin plugin, String gameId) {
         this(plugin, gameId, null, null);
@@ -126,7 +135,12 @@ public class GameTimerManager {
     }
 
     public void resume() {
+
         if (task != null) return;
+
+        if (mode == TimerMode.COUNT_DOWN && seconds <= 0) {
+            return;
+        }
 
         task = plugin.getServer()
                 .getScheduler()
@@ -144,7 +158,22 @@ public class GameTimerManager {
             return;
         }
 
-        seconds++;
+        switch (mode) {
+
+            case COUNT_UP -> seconds++;
+
+            case COUNT_DOWN -> {
+
+                if (seconds <= 0) return;
+
+                seconds--;
+
+                if (seconds == 0) {
+                    handleTimerEnd();
+                    return;
+                }
+            }
+        }
 
         if (sharedData != null) {
             sharedData.get().set("timer.seconds", seconds);
@@ -153,6 +182,18 @@ public class GameTimerManager {
         if (++elapsed >= SAVE_INTERVAL_SECONDS) {
             elapsed = 0;
             save();
+        }
+    }
+
+    private void handleTimerEnd() {
+
+        seconds = 0L;
+        elapsed = 0;
+
+        pause();
+
+        if (onTimerEnd != null) {
+            onTimerEnd.run();
         }
     }
 
@@ -166,15 +207,109 @@ public class GameTimerManager {
     }
 
     public void reset() {
-        pause();
+
         elapsed = 0;
         seconds = 0L;
+        totalSeconds = 0L;
+
+        pause();
+    }
+
+    public void prepareCountdown(long seconds) {
+
+        if (seconds <= 0) {
+            throw new IllegalArgumentException(
+                    "Countdown duration must be greater than zero."
+            );
+        }
+
+        if (isRunning()) {
+            pause();
+        }
+
+        this.mode = TimerMode.COUNT_DOWN;
+        this.seconds = seconds;
+        this.totalSeconds = seconds;
+
+        elapsed = 0;
+
         save();
     }
 
-    @SuppressWarnings("unused")
+    public void setTime(long seconds) {
+
+        long previous = this.seconds;
+
+        this.seconds = Math.max(0L, seconds);
+
+        if (mode == TimerMode.COUNT_DOWN
+                && previous > 0
+                && this.seconds == 0
+                && isRunning()) {
+
+            handleTimerEnd();
+            return;
+        }
+
+        save();
+    }
+
+    public void addTime(long seconds) {
+
+        if (seconds <= 0) return;
+
+        setTime(Math.addExact(this.seconds, seconds));
+    }
+
+    public void removeTime(long seconds) {
+
+        if (seconds <= 0) return;
+
+        setTime(Math.max(0L, this.seconds - seconds));
+    }
+
+    public void setMode(TimerMode mode) {
+
+        if (mode == null) {
+            throw new IllegalArgumentException(
+                    "Timer mode cannot be null."
+            );
+        }
+
+        this.mode = mode;
+
+        if (mode == TimerMode.COUNT_DOWN
+                && seconds == 0
+                && isRunning()) {
+            pause();
+        }
+    }
+
+    public TimerMode getMode() {
+        return mode;
+    }
+
+    public boolean isForward() {
+        return mode == TimerMode.COUNT_UP;
+    }
+
+    public boolean isCountdown() {
+        return mode == TimerMode.COUNT_DOWN;
+    }
+
+    public void setOnTimerEnd(Runnable onTimerEnd) {
+        this.onTimerEnd = onTimerEnd;
+    }
+
     public boolean isRunning() {
         return task != null;
+    }
+
+    public boolean isTicking() {
+
+        return isRunning()
+                && runningCondition.getAsBoolean()
+                && (isForward() || seconds > 0);
     }
 
     public long getSeconds() {
@@ -217,6 +352,31 @@ public class GameTimerManager {
         return String.format(
                 "%ds",
                 secs
+        );
+    }
+
+    public void setTotalSeconds(long totalSeconds) {
+        this.totalSeconds = Math.max(0L, totalSeconds);
+    }
+
+    public long getTotalSeconds() {
+        return totalSeconds;
+    }
+
+    public double getProgress() {
+
+        if (mode == TimerMode.COUNT_UP) {
+            return 1.0;
+        }
+
+        if (totalSeconds <= 0) {
+            return seconds > 0 ? 1.0 : 0.0;
+        }
+
+        return Math.clamp(
+                (double) seconds / totalSeconds,
+                0.0,
+                1.0
         );
     }
 }

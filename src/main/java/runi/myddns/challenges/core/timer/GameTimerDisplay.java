@@ -4,63 +4,223 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import runi.myddns.challenges.ChallengeMain;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 public final class GameTimerDisplay {
+
+    public enum DisplayMode {
+        ACTIONBAR,
+        BOSSBAR
+    }
 
     private final ChallengeMain plugin;
     private final GameTimerManager timerManager;
     private final String gameId;
+    private final DisplayMode displayMode;
     private final BooleanSupplier started;
     private final TextColor[] colors;
-    private BukkitTask task;
     private float gradientTick;
+    private final BarColor bossBarColor;
+    private final BarStyle bossBarStyle;
+    private final Supplier<String> bossBarTitle;
 
-    public GameTimerDisplay(ChallengeMain plugin, GameTimerManager timerManager,
-                            String gameId, BooleanSupplier started, TextColor... colors) {
-        if (colors.length < 2) throw new IllegalArgumentException("At least two colors are required.");
+    private BossBar bossBar;
+    private String customMessage;
+
+    private BukkitTask task;
+
+    public GameTimerDisplay(
+            ChallengeMain plugin,
+            GameTimerManager timerManager,
+            String gameId,
+            BooleanSupplier started,
+            TextColor... colors
+    ) {
+
+        if (colors.length < 2) {
+            throw new IllegalArgumentException(
+                    "At least two colors are required."
+            );
+        }
+
         this.plugin = plugin;
         this.timerManager = timerManager;
         this.gameId = gameId;
+
+        this.displayMode = DisplayMode.ACTIONBAR;
+
         this.started = started;
         this.colors = colors.clone();
+
+        this.bossBarColor = null;
+        this.bossBarStyle = null;
+        this.bossBarTitle = null;
+    }
+
+    public GameTimerDisplay(
+            ChallengeMain plugin,
+            GameTimerManager timerManager,
+            String gameId,
+            BarColor bossBarColor,
+            BarStyle bossBarStyle,
+            Supplier<String> bossBarTitle
+    ) {
+
+        if (bossBarColor == null || bossBarStyle == null
+                || bossBarTitle == null) {
+            throw new IllegalArgumentException(
+                    "Bossbar settings cannot be null."
+            );
+        }
+
+        this.plugin = plugin;
+        this.timerManager = timerManager;
+        this.gameId = gameId;
+
+        this.displayMode = DisplayMode.BOSSBAR;
+
+        this.started = null;
+        this.colors = new TextColor[0];
+
+        this.bossBarColor = bossBarColor;
+        this.bossBarStyle = bossBarStyle;
+        this.bossBarTitle = bossBarTitle;
     }
 
     public void start() {
+
         if (task != null) return;
 
-        task = Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                () -> {
+        switch (displayMode) {
 
-                    Component display = animatedGradient(
-                            timerManager.getFormattedTime()
+            case ACTIONBAR -> task =
+                    Bukkit.getScheduler().runTaskTimer(
+                            plugin,
+                            this::updateActionBar,
+                            0L,
+                            2L
                     );
 
-                    gradientTick = (gradientTick + 0.08f) % colors.length;
+            case BOSSBAR -> {
 
-                    for (Player player : Bukkit.getOnlinePlayers()) {
+                ensureBossBarExists();
 
-                        if (!plugin.getGameWorldManager()
-                                .isGamePlayer(player, gameId)) {
-                            continue;
-                        }
+                task = Bukkit.getScheduler().runTaskTimer(
+                        plugin,
+                        () -> updateBossBar(),
+                        0L,
+                        20L
+                );
+            }
+        }
+    }
 
-                        if (!started.getAsBoolean()) {
-                            clear(player);
-                            continue;
-                        }
+    private void updateActionBar() {
 
-                        player.sendActionBar(display);
-                    }
-                },
-                0L,
-                2L
+        boolean active = started.getAsBoolean();
+
+        Component display = active
+                ? animatedGradient(timerManager.getFormattedTime())
+                : Component.empty();
+
+        if (active) {
+            gradientTick = (gradientTick + 0.08f) % colors.length;
+        }
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+
+            if (!plugin.getGameWorldManager()
+                    .isGamePlayer(player, gameId)) {
+                continue;
+            }
+
+            player.sendActionBar(display);
+        }
+    }
+
+    public void ensureBossBarExists() {
+
+        if (displayMode != DisplayMode.BOSSBAR) return;
+        if (bossBar != null) return;
+
+        bossBar = Bukkit.createBossBar(
+                bossBarTitle.get(),
+                bossBarColor,
+                bossBarStyle
         );
+
+        bossBar.setProgress(timerManager.getProgress());
+        bossBar.setVisible(true);
+    }
+
+    public void updateBossBar() {
+
+        if (displayMode != DisplayMode.BOSSBAR) return;
+        if (bossBar == null) return;
+
+        String title = customMessage != null
+                ? customMessage
+                : bossBarTitle.get();
+
+        bossBar.setTitle(title);
+
+        bossBar.setProgress(
+                timerManager.getProgress()
+        );
+    }
+
+    public void updateBossBar(String customMessage) {
+
+        if (displayMode != DisplayMode.BOSSBAR) return;
+
+        this.customMessage = customMessage;
+
+        updateBossBar();
+    }
+
+    public void addPlayerToBossBar(Player player) {
+
+        if (displayMode != DisplayMode.BOSSBAR) return;
+        if (player == null || !player.isOnline()) return;
+
+        if (!plugin.getGameWorldManager()
+                .isGamePlayer(player, gameId)) {
+            return;
+        }
+
+        ensureBossBarExists();
+
+        if (!bossBar.getPlayers().contains(player)) {
+            bossBar.addPlayer(player);
+        }
+
+        updateBossBar();
+    }
+
+    public void removeBossBarFor(Player player) {
+
+        if (bossBar == null || player == null) return;
+
+        bossBar.removePlayer(player);
+    }
+
+    public void removeBossBar() {
+
+        if (bossBar == null) return;
+
+        bossBar.removeAll();
+        bossBar.setVisible(false);
+
+        bossBar = null;
+        customMessage = null;
     }
 
     // ============================================================
@@ -125,16 +285,41 @@ public final class GameTimerDisplay {
             task = null;
         }
 
-        clearAll();
+        switch (displayMode) {
+
+            case ACTIONBAR -> clearAll();
+
+            case BOSSBAR -> removeBossBar();
+        }
+
+        gradientTick = 0f;
+        customMessage = null;
     }
 
     public void clear(Player player) {
+
         if (player == null) return;
 
-        player.sendActionBar(Component.empty());
+        switch (displayMode) {
+
+            case ACTIONBAR ->
+                    player.sendActionBar(Component.empty());
+
+            case BOSSBAR ->
+                    removeBossBarFor(player);
+        }
     }
 
     public void clearAll() {
+
+        if (displayMode == DisplayMode.BOSSBAR) {
+
+            if (bossBar != null) {
+                bossBar.removeAll();
+            }
+
+            return;
+        }
 
         for (Player player : Bukkit.getOnlinePlayers()) {
 
@@ -145,6 +330,14 @@ public final class GameTimerDisplay {
 
             clear(player);
         }
+    }
+
+    public DisplayMode getDisplayMode() {
+        return displayMode;
+    }
+
+    public boolean isRunning() {
+        return task != null;
     }
 }
 
