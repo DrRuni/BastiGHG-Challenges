@@ -1,7 +1,5 @@
 package runi.myddns.challenges.core.utils;
 
-import org.bukkit.boss.BarColor;
-
 @SuppressWarnings("unused")
 public class DisplayColor {
 
@@ -158,13 +156,6 @@ public class DisplayColor {
     public static final int ELECTRIC_PURPLE = 0xBF00FF;
     public static final int CYBER_GREEN = 0x00FF99;
     public static final int LASER_BLUE = 0x00BFFF;
-
-    // ============================================================
-    // GAME TIMER COLORS
-    // ============================================================
-
-    // MobArmyBattle
-    public static final BarColor MAB_TIMER_COLOR = BarColor.BLUE;
 
     private DisplayColor() {}
 }

@@ -28,7 +28,9 @@ public class TeleportManager {
         );
 
         if (worldName.equalsIgnoreCase("world_mobarmy_lobby")) {
-            player.teleport(getLobbySpawn(world));
+            if (player.teleport(getLobbySpawn(world)) && game.getTimerManager() != null) {
+                game.getTimerManager().markWaveSelection(player, false);
+            }
         } else {
             player.teleport(world.getSpawnLocation());
         }
@@ -88,7 +90,7 @@ public class TeleportManager {
             return;
         }
 
-        player.teleport(target);
+        game.getTimerManager().markWaveSelection(player, player.teleport(target));
     }
 
     public static void teleportToArena(

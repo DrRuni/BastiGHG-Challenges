@@ -436,14 +436,7 @@ public class MobArmyBattleGame implements ChallengeGame,
 
     @Override
     public void shutdown() {
-        if (timerManager != null) {
-            getEventResume().saveTimerState(
-                    timerManager.getTimeInSeconds(),
-                    timerManager.isForward()
-            );
-
-            timerManager.pauseTimer();
-        }
+        if (timerManager != null) timerManager.shutdown();
     }
 
     @Override
@@ -452,13 +445,7 @@ public class MobArmyBattleGame implements ChallengeGame,
 
         loading = false;
 
-        if (timerManager != null) timerManager.stopTimer();
-
-        if (timerManager != null) {
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                timerManager.removeBossBarFor(player);
-            }
-        }
+        if (timerManager != null) timerManager.shutdown();
 
         if (scoreboardSwitcher != null) {
             for (Player player : Bukkit.getOnlinePlayers()) {

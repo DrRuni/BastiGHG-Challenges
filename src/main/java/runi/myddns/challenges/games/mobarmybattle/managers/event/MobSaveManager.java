@@ -1,6 +1,7 @@
 package runi.myddns.challenges.games.mobarmybattle.managers.event;
 
 import org.bukkit.Bukkit;
+import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Ageable;
@@ -10,7 +11,6 @@ import org.bukkit.scheduler.BukkitTask;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
-import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -58,32 +58,14 @@ public class MobSaveManager {
 
     public void handleMobKill(Player player, LivingEntity mob) {
 
-        if (timerManager == null) return;
-
-        if (timerManager.game().getEventResume().loadPhase()
-                != ResumeManager.PHASE_TEAMWELT) return;
-
-        if (!timerManager.isRunning()) return;
-        if (timerManager.isForward()) return;
-        if (timerManager.getTimeInSeconds() <= 0) return;
-        if (mobSaveMode != MobSaveMode.ENABLED) return;
-
-        String worldName =
-                player.getWorld().getName().toLowerCase(Locale.ROOT);
-
-        if (!worldName.equals("world_rot")
-                && !worldName.equals("world_blau")
-                && !worldName.equals("world_rot_nether")
-                && !worldName.equals("world_blau_nether")) {
-            return;
-        }
+        if (timerManager == null || mobSaveMode != MobSaveMode.ENABLED) return;
+        if (game.getEventResume().loadPhase() != ResumeManager.PHASE_TEAMWELT) return;
+        if (timerManager.isForward() || !timerManager.isTeamWorldPlayer(player)) return;
+        if (!timerManager.isTicking()) return;
 
         String teamName = teamManager.getPlayerTeam(player);
+        if (teamName == null || teamName.equalsIgnoreCase("Kein Team")) return;
 
-        if (teamName == null
-                || teamName.equalsIgnoreCase("Kein Team")) {
-            return;
-        }
 
         String mobType = mob.getType().name();
         if (mob instanceof Ageable ageable) {

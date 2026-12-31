@@ -1,104 +1,235 @@
 package runi.myddns.challenges.games.mobarmybattle.managers.event;
 
 import org.bukkit.Bukkit;
-import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
-import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
-import org.bukkit.scheduler.BukkitTask;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-
-import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
+import runi.myddns.challenges.core.timer.GameTimerDisplay;
+import runi.myddns.challenges.core.timer.GameTimerManager;
+import runi.myddns.challenges.core.timer.GameTimerManager.TimerMode;
+import runi.myddns.challenges.core.utils.GameColor;
 import runi.myddns.challenges.games.mobarmybattle.MobArmyBattleGame;
+import runi.myddns.challenges.games.mobarmybattle.managers.world.ResumeManager;
 
-import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
+/** MAB bestimmt Phasen und Teilnehmer. Der Core zählt und zeigt die Zeit an. */
 public class TimerManager implements Listener {
     private final MobArmyBattleGame game;
-    public boolean isRunning = false;
-    public boolean isForward = false;
-    private boolean collectPhaseEnded = false;
-    private int timeInSeconds = 3600;
-    private BossBar bossBar = null;
-    private BukkitTask resumeSaveTask;
-
-    public MobArmyBattleGame game() {
-        return game;
-    }
+    private final ResumeManager data;
+    private final GameTimerManager timer;
+    private final GameTimerDisplay display;
+    private final Set<UUID> wavePlayers = new HashSet<>();
+    private boolean transitioning;
+    private boolean closed;
 
     public TimerManager(MobArmyBattleGame game) {
         this.game = game;
-
+        data = game.getEventResume();
+        timer = new GameTimerManager(
+                game.getPlugin(), game.getId(), data::getConfig,
+                this::saveState, this::hasActiveParticipant, "timer.time", 3600L
+        );
+        timer.setOnTimerEnd(this::finishCollection);
+        display = new GameTimerDisplay(
+                game.getPlugin(), timer, game.getId(),
+                GameColor.MOB_ARMY_BATTLE.getBossBarColor(),
+                BarStyle.SEGMENTED_6, () -> formatTime(getTimeInSeconds())
+        );
         loadTime();
-        startTimerTask();
+    }
+
+    public MobArmyBattleGame game() { return game; }
+
+    private void saveState() {
+        data.saveTimerState(timer.getSeconds(), timer.isForward(), timer.getTotalSeconds());
+    }
+
+    public void loadTime() {
+        if (closed || timer.isRunning()) return;
+        timer.load();
+        timer.setTotalSeconds(data.loadTimerTotalSeconds());
+        timer.setMode(data.loadTimerDirection() ? TimerMode.COUNT_UP : TimerMode.COUNT_DOWN);
+        updatePauseState();
+    }
+
+    public void updatePauseState() {
+        if (!closed && data.isEventPaused() == timer.isRunning()) {
+            data.setEventPaused(!timer.isRunning());
+        }
+    }
+
+    public void markWaveSelection(Player player, boolean present) {
+        if (present) wavePlayers.add(player.getUniqueId());
+        else wavePlayers.remove(player.getUniqueId());
+    }
+
+    public boolean isTeamWorldPlayer(Player player) {
+        return player != null && player.isOnline()
+                && game.getTeamManager().isRegisteredParticipant(player)
+                && data.isInPlayersTeamWorldGroup(player, player.getLocation());
+    }
+
+    private boolean hasActiveParticipant() {
+        if (closed || !data.isEventStarted()) return false;
+        int phase = data.loadPhase();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (phase == ResumeManager.PHASE_TEAMWELT) {
+                if (isTeamWorldPlayer(p)) return true;
+                continue;
+            }
+            if (!game.getTeamManager().isRegisteredParticipant(p)) continue;
+            String world = p.getWorld().getName();
+            if (phase == ResumeManager.PHASE_WAVEAUSWAHL
+                    && world.equalsIgnoreCase("world_mobarmy_lobby")
+                    && wavePlayers.contains(p.getUniqueId())) return true;
+            if (phase == ResumeManager.PHASE_ARENA) {
+                var arena = game.getArenaConfig().getActiveArena();
+                if (arena != null && world.equalsIgnoreCase(arena.world())) return true;
+            }
+        }
+        return false;
+    }
+
+    // Nur beim ersten GO aufrufen. Beim Fortsetzen bleibt die Gesamtzeit erhalten.
+    public void startCollection() {
+        if (closed || transitioning || !data.isEventStarted()
+                || data.loadPhase() != ResumeManager.PHASE_TEAMWELT
+                || timer.getSeconds() <= 0 || timer.isRunning()) return;
+        timer.prepareCountdown(timer.getSeconds());
+        startTimer();
+    }
+
+    public void startTimer() {
+        if (closed || timer.isRunning() || transitioning || !data.isEventStarted()) return;
+        int phase = data.loadPhase();
+        if (phase == ResumeManager.PHASE_LOBBY) return;
+        if (phase == ResumeManager.PHASE_TEAMWELT && timer.getSeconds() == 0) {
+            // Wiederaufnahme nach einem Neustart im Übergang zur Waveauswahl.
+            finishCollection();
+            return;
+        }
+        timer.resume();
+        updatePauseState();
+        ensureBossBarExists();
+        updateBossBar();
+        if (timer.isRunning()) announce("timer-manager.started");
+    }
+
+    private void announce(String key) {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (game.isMobArmyPlayer(p) && game.getTeamManager().isRegisteredParticipant(p)) {
+                p.sendMessage(game.getLanguageManager().getComponent(key));
+            }
+        }
+    }
+
+    private void finishCollection() {
+        if (closed || transitioning || timer.isForward()
+                || data.loadPhase() != ResumeManager.PHASE_TEAMWELT
+                || !data.isEventStarted()) return;
+        transitioning = true;
+        display.updateBossBar(null);
+        game.getEventManager().handleTimerEnd();
+    }
+
+    public void startWaveTimer() {
+        if (closed) return;
+        transitioning = false;
+        timer.setMode(TimerMode.COUNT_UP);
+        timer.setTime(0);
+        display.updateBossBar(null);
+        startTimer();
+    }
+
+    public void pauseTimer() {
+        if (closed || transitioning) return;
+        boolean running = timer.isRunning();
+        stopTimer();
+        if (running) announce("timer-manager.paused");
+    }
+
+    public void stopTimer() {
+        if (closed) return;
+        timer.pause();
+        updatePauseState();
+        updateBossBar();
+    }
+
+    public void resetForLobby() {
+        if (closed) return;
+        transitioning = false;
+        wavePlayers.clear();
+        timer.prepareCountdown(3600L);
+        updatePauseState();
+        display.updateBossBar(null);
+    }
+
+    public void shutdown() {
+        if (closed) return;
+        if (game.getEventManager() != null) game.getEventManager().invalidateTimerTasks();
+        stopTimer();
+        closed = true;
+        display.stop();
+        wavePlayers.clear();
+    }
+
+    public boolean isRunning() { return timer.isRunning(); }
+    public boolean isTicking() { return timer.isTicking(); }
+    public boolean isForward() { return timer.isForward(); }
+    public boolean isTransitioning() { return transitioning; }
+
+    public int getTimeInSeconds() {
+        return Math.clamp(timer.getSeconds(), 0, Integer.MAX_VALUE);
     }
 
     public void setTime(int seconds) {
-        this.timeInSeconds = seconds;
-        game.getEventResume().saveTimerState(seconds, isForward);
-        updateBossBar();
-
-        if (seconds <= 0) {
-            onTimerReachedZero();
+        if (closed || transitioning) return;
+        int value = Math.max(0, seconds);
+        if (data.loadPhase() == ResumeManager.PHASE_LOBBY) {
+            timer.setTotalSeconds(value);
         }
+        timer.setTime(value);
+        display.updateBossBar();
+    }
+
+    public void addTime(int seconds) {
+        if (seconds > 0) setTime(Math.clamp(timer.getSeconds() + seconds, 0, Integer.MAX_VALUE));
+    }
+
+    public void removeTime(int seconds) {
+        if (seconds > 0) setTime(Math.max(0, getTimeInSeconds() - seconds));
+    }
+
+    public void setForward(boolean forward) {
+        if (closed || transitioning) return;
+        timer.setMode(forward ? TimerMode.COUNT_UP : TimerMode.COUNT_DOWN);
+        timer.save();
+        display.updateBossBar();
+    }
+
+    public void ensureBossBarExists() {
+        if (closed) return;
+        display.start();
+        display.ensureBossBarExists();
     }
 
     public void addPlayerToBossBar(Player player) {
-
-        if (bossBar == null) {
-            bossBar = Bukkit.createBossBar(
-                    game.getLanguageManager().get(
-                            "timer-manager.bossbar.timer"
-                    ),
-                    BarColor.BLUE,
-                    BarStyle.SEGMENTED_6
-            );
-        }
-
-        if (!bossBar.getPlayers().contains(player)) {
-            bossBar.addPlayer(player);
-        }
-
-        updateBossBar();
+        if (!closed) display.addPlayerToBossBar(player);
     }
 
-    @SuppressWarnings("unused")
-    public void removeBossBar() {
-        if (bossBar != null) {
-            bossBar.removeAll();
-            bossBar = null;
-        }
+    public void removeBossBarFor(Player player) {
+        if (player == null) return;
+        markWaveSelection(player, false);
+        display.removeBossBarFor(player);
+        if (!closed && timer.isRunning() && !game.hasOtherPlayers(player)) timer.save();
     }
 
-    private boolean timerTaskRunning = false;
-
-    public void startTimerTask() {
-        if (timerTaskRunning) return;
-        timerTaskRunning = true;
-
-        Bukkit.getScheduler().runTaskTimer(game.getPlugin(), this::updateTimer, 20L, 20L);
-    }
-
-    public void updateTimer() {
-        if (!isRunning) return;
-
-        if (isForward) {
-            timeInSeconds++;
-            updateBossBar();
-            return;
-        }
-
-        if (timeInSeconds > 0) {
-            timeInSeconds--;
-
-            if (timeInSeconds == 0) {
-                onTimerReachedZero();
-            }
-        }
-
-        updateBossBar();
-    }
+    public void removeBossBar() { display.stop(); }
+    public void updateBossBar() { display.updateBossBar(); }
+    public void updateBossBar(String message) { display.updateBossBar(message); }
 
     private String formatTime(int timeInSeconds) {
         int days = timeInSeconds / 86400;
@@ -152,197 +283,4 @@ public class TimerManager implements Listener {
         );
     }
 
-    public void updatePauseState() {
-
-        game.getEventResume().setEventPaused(!isRunning);
-    }
-
-    public void loadTime() {
-        timeInSeconds = game.getEventResume().loadTimerTime();
-        isForward = game.getEventResume().loadTimerDirection();
-
-        isRunning = false;
-        updatePauseState();
-    }
-
-    public void startTimer() {
-        isRunning = true;
-        startResumeSaveTask();
-
-        if (!isForward) {
-            collectPhaseEnded = false;
-        }
-
-        updatePauseState();
-
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            String world = p.getWorld().getName().toLowerCase(Locale.ROOT);
-            if (world.contains("mobarena") || world.contains("rot") || world.contains("blau")) {
-                p.sendMessage(
-                        game.getLanguageManager().getComponent(
-                                "timer-manager.started"
-                        )
-                );
-            }
-        }
-
-        updatePauseState();
-        ensureBossBarExists();
-        updateBossBar();
-    }
-
-    public void pauseTimer() {
-        isRunning = false;
-        stopResumeSaveTask();
-        updatePauseState();
-
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            String world = p.getWorld().getName().toLowerCase(Locale.ROOT);
-            if (world.contains("mobarena") || world.contains("rot") || world.contains("blau")) {
-                p.sendMessage(
-                        game.getLanguageManager().getComponent(
-                                "timer-manager.paused"
-                        )
-                );
-            }
-        }
-    }
-
-    public void stopTimer() {
-        isRunning = false;
-        stopResumeSaveTask();
-
-        if (!isForward && timeInSeconds <= 0) {
-            collectPhaseEnded = true;
-        }
-
-        updatePauseState();
-        updateBossBar();
-    }
-
-    public boolean isRunning() {
-        return isRunning;
-    }
-
-    public boolean isForward() {
-        return isForward;
-    }
-
-    public int getTimeInSeconds() {
-        return timeInSeconds;
-    }
-
-    public void addTime(int seconds) {
-        timeInSeconds += seconds;
-        updateBossBar();
-    }
-
-    public void removeTime(int seconds) {
-        timeInSeconds = Math.max(0, timeInSeconds - seconds);
-        updateBossBar();
-
-        if (timeInSeconds == 0) {
-            onTimerReachedZero();
-        }
-    }
-
-    public void setForward(boolean forward) {
-        this.isForward = forward;
-
-        if (forward && timeInSeconds < 0) {
-            timeInSeconds = 0;
-        }
-
-        game.getEventResume().saveTimerState(timeInSeconds, isForward);
-
-        updateBossBar();
-    }
-
-    public void ensureBossBarExists() {
-        if (bossBar == null) {
-            bossBar = Bukkit.createBossBar(
-                    game.getLanguageManager().get(
-                            "timer-manager.bossbar.timer"
-                    ),
-                    BarColor.BLUE,
-                    BarStyle.SEGMENTED_6
-            );
-        }
-
-        updateBossBar();
-    }
-
-    public void removeBossBarFor(Player player) {
-        if (bossBar != null && bossBar.getPlayers().contains(player)) {
-            bossBar.removePlayer(player);
-        }
-    }
-
-    private void onTimerReachedZero() {
-
-        if (collectPhaseEnded) return;
-        if (isForward) return;
-        if (!isRunning) return;
-        if (game.getEventResume().loadPhase() != ResumeManager.PHASE_TEAMWELT) return;
-
-        collectPhaseEnded = true;
-
-        Bukkit.getScheduler().runTask(
-                game.getPlugin(),
-                () -> game.getEventManager().handleTimerEnd()
-        );
-    }
-
-    private void startResumeSaveTask() {
-        if (resumeSaveTask != null) return;
-
-        resumeSaveTask = Bukkit.getScheduler().runTaskTimer(
-                game.getPlugin(),
-                () -> {
-                    if (!isRunning) return;
-                    game.getEventResume().saveTimerState(timeInSeconds, isForward);
-                },
-                20L * 30,
-                20L * 30
-        );
-    }
-
-    private void stopResumeSaveTask() {
-        if (resumeSaveTask != null) {
-            resumeSaveTask.cancel();
-            resumeSaveTask = null;
-        }
-    }
-
-    public void updateBossBar() {
-        updateBossBarInternal(null);
-    }
-
-    public void updateBossBar(String customMessage) {
-        updateBossBarInternal(customMessage);
-    }
-
-    private void updateBossBarInternal(String customMessage) {
-        if (bossBar == null) return;
-
-        if (timeInSeconds < 0 && !isForward) {
-            bossBar.setTitle(
-                    LegacyComponentSerializer.legacySection().serialize(
-                            game.getLanguageManager().getComponent(
-                                    "timer-manager.bossbar.expired"
-                            )
-                    )
-            );
-            return;
-        }
-
-        int displayTime = Math.max(0, timeInSeconds);
-
-        String time =
-                customMessage != null
-                        ? customMessage
-                        : formatTime(displayTime);
-
-        bossBar.setTitle(time);
-    }
 }

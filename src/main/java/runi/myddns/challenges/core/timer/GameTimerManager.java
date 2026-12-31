@@ -24,6 +24,8 @@ public class GameTimerManager {
     private final Supplier<FileConfiguration> sharedData;
     private final Runnable saveData;
     private final BooleanSupplier runningCondition;
+    private final String timePath;
+    private final long defaultSeconds;
     private int elapsed;
 
     private File file;
@@ -60,6 +62,19 @@ public class GameTimerManager {
             Runnable saveData,
             BooleanSupplier runningCondition
     ) {
+        this(plugin, gameId, sharedData, saveData, runningCondition, "timer.seconds", 0L);
+    }
+
+    public GameTimerManager(
+            JavaPlugin plugin, String gameId,
+            Supplier<FileConfiguration> sharedData, Runnable saveData,
+            BooleanSupplier runningCondition, String timePath, long defaultSeconds
+    ) {
+        if (timePath == null || timePath.isBlank() || defaultSeconds < 0) {
+            throw new IllegalArgumentException("Invalid timer storage settings.");
+        }
+        this.timePath = timePath;
+        this.defaultSeconds = defaultSeconds;
         if ((sharedData == null) != (saveData == null)) {
             throw new IllegalArgumentException(
                     "Data source and save function must be provided together."
@@ -84,7 +99,7 @@ public class GameTimerManager {
         elapsed = 0;
 
         if (sharedData != null) {
-            seconds = sharedData.get().getLong("timer.seconds", 0L);
+            seconds = sharedData.get().getLong(timePath, defaultSeconds);
             return;
         }
 
@@ -97,8 +112,8 @@ public class GameTimerManager {
                 YamlConfiguration.loadConfiguration(file);
 
         seconds = config.getLong(
-                "timer.seconds",
-                0L
+                timePath,
+                defaultSeconds
         );
     }
 
@@ -108,7 +123,7 @@ public class GameTimerManager {
 
             if (data == null) return;
 
-            data.set("timer.seconds", seconds);
+            data.set(timePath, seconds);
             saveData.run();
             return;
         }
@@ -119,7 +134,7 @@ public class GameTimerManager {
                 YamlConfiguration.loadConfiguration(file);
 
         config.set(
-                "timer.seconds",
+                timePath,
                 seconds
         );
 
@@ -176,7 +191,7 @@ public class GameTimerManager {
         }
 
         if (sharedData != null) {
-            sharedData.get().set("timer.seconds", seconds);
+            sharedData.get().set(timePath, seconds);
         }
 
         if (++elapsed >= SAVE_INTERVAL_SECONDS) {

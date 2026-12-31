@@ -66,18 +66,75 @@ public class ResumeManager {
         return config.getInt("phase", PHASE_LOBBY);
     }
 
-    public void saveTimerState(int time, boolean forward) {
-        config.set("timer.time", time);
-        config.set("timer.forward", forward);
+    public void saveTimerState(
+            int time,
+            boolean forward
+    ) {
+        saveTimerState(
+                time,
+                forward,
+                loadTimerTotalSeconds()
+        );
+    }
+
+    public void saveTimerState(
+            long time,
+            boolean forward,
+            long totalSeconds
+    ) {
+
+        config.set(
+                "timer.time",
+                Math.max(0L, time)
+        );
+
+        config.set(
+                "timer.forward",
+                forward
+        );
+
+        config.set(
+                "timer.total-seconds",
+                Math.max(0L, totalSeconds)
+        );
+
         saveConfig();
     }
 
     public int loadTimerTime() {
-        return config.getInt("timer.time", 3600);
+
+        return Math.clamp(
+                config.getLong("timer.time", 3600L),
+                0,
+                Integer.MAX_VALUE
+        );
+    }
+
+    public long loadTimerTotalSeconds() {
+
+        if (config.contains("timer.total-seconds")) {
+            return Math.max(
+                    0L,
+                    config.getLong("timer.total-seconds")
+            );
+        }
+
+        if (loadPhase() == PHASE_LOBBY) {
+            return loadTimerTime();
+        }
+
+        return Math.max(
+                3600L,
+                loadTimerTime()
+        );
     }
 
     public boolean loadTimerDirection() {
-        return config.getBoolean("timer.forward", false);
+
+        return config.getBoolean(
+                "timer.forward",
+                false
+        );
     }
 
     public void savePlayerSpawn(Player player, Location loc) {
@@ -130,6 +187,7 @@ public class ResumeManager {
 
     public boolean resumeEvent(Player initiator) {
 
+        if (game.getTimerManager().isTransitioning()) return false;
         if (!isEventStarted()) {
             broadcast(
                     lang("resume-manager.not-started")
@@ -266,6 +324,7 @@ public class ResumeManager {
 
             game.getTimerManager().setForward(false);
             game.getTimerManager().startTimer();
+            if (game.getTimerManager().isTransitioning()) return true;
 
             game.getMobSaveManager().setMobSaveMode(
                     MobSaveManager.MobSaveMode.ENABLED
@@ -318,8 +377,6 @@ public class ResumeManager {
                         p.getLocation()
                 );
             }
-
-            saveTimerState(0, true);
 
             game.getTimerManager().setForward(true);
             game.getTimerManager().startTimer();
@@ -376,8 +433,6 @@ public class ResumeManager {
                 );
             }
 
-            saveTimerState(0, true);
-
             game.getTimerManager().setForward(true);
             game.getTimerManager().startTimer();
 
@@ -406,7 +461,7 @@ public class ResumeManager {
         return false;
     }
 
-    private boolean isInPlayersTeamWorldGroup(Player player, Location loc) {
+    public boolean isInPlayersTeamWorldGroup(Player player, Location loc) {
         if (player == null || loc == null || loc.getWorld() == null) return false;
 
         String team = game.getTeamManager().getPlayerTeam(player);
@@ -430,12 +485,17 @@ public class ResumeManager {
         return config;
     }
 
+    public void save() {
+        saveConfig();
+    }
+
     public void reseteventdaten() {
         config.set("event.started", false);
         config.set("event.paused", false);
         config.set("phase", PHASE_LOBBY);
         config.set("players", new java.util.LinkedHashMap<String, Object>());
-        config.set("timer.time", 3600);
+        config.set("timer.time", 3600L);
+        config.set("timer.total-seconds", 3600L);
         config.set("timer.forward", false);
 
         saveConfig();

@@ -23,6 +23,7 @@ arena:
 
 timer:
   time: 3600
+  total-seconds: 3600
   forward: false
 
 players: {}

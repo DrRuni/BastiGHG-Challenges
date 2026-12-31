@@ -3,7 +3,8 @@ package runi.myddns.challenges.games.mobarmybattle.managers.event;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
-import org.bukkit.boss.BossBar;
+import runi.myddns.challenges.core.utils.GameColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -35,6 +36,16 @@ public class EventManager {
     public EventManager(MobArmyBattleGame game, MobSaveManager mobSaveManager) {
         this.game = game;
         this.mobSaveManager = mobSaveManager;
+    }
+
+    private long generation;
+
+    private boolean validRun(long id) {
+        return generation == id && game.isLoaded() && game.getEventManager() == this;
+    }
+
+    public void invalidateTimerTasks() {
+        generation++;
     }
 
     public void startEvent() {
@@ -113,15 +124,18 @@ public class EventManager {
             );
         }
 
+        long runId = ++generation;
         new BukkitRunnable() {
             @Override
             public void run() {
 
+                if (!validRun(runId)) return;
                 teleportPlayersToTeamWorlds();
 
                 new BukkitRunnable() {
                     @Override
                     public void run() {
+                        if (!validRun(runId)) { cancel(); return; }
                         if (!areTeamPlayersInTeamWorlds()) {
                             return;
                         }
@@ -152,10 +166,9 @@ public class EventManager {
 
                         Bukkit.getScheduler().runTaskLater(
                                 game.getPlugin(),
-                                () -> StartCountdownEvent(() -> {
-                                    game.getTimerManager().setForward(false);
-                                    game.getTimerManager().startTimer();
-                                }),
+                                () -> {
+                                    if (validRun(runId)) StartCountdownEvent(runId, game.getTimerManager()::startCollection);
+                                },
                                 80L
                         );
                     }
@@ -164,25 +177,20 @@ public class EventManager {
         }.runTaskLater(game.getPlugin(), 60L);
     }
 
-    private void StartCountdownEvent(Runnable onFinished) {
+    private void StartCountdownEvent(long runId, Runnable onFinished) {
 
         new BukkitRunnable() {
-            int countdown = 5;
+            private static final int COUNTDOWN_SECONDS = 5;
+            private int countdown = COUNTDOWN_SECONDS;
 
             @Override
             public void run() {
 
+                if (!validRun(runId)) { cancel(); return; }
                 if (countdown > 0) {
 
-                    NamedTextColor color;
-
-                    if (countdown >= 4) {
-                        color = NamedTextColor.RED;
-                    } else if (countdown == 3) {
-                        color = NamedTextColor.GOLD;
-                    } else {
-                        color = NamedTextColor.YELLOW;
-                    }
+                    TextColor color = GameColor.MOB_ARMY_BATTLE
+                            .getCountdownColor(countdown, COUNTDOWN_SECONDS);
 
                     for (Player player : Bukkit.getOnlinePlayers()) {
                         if (!game.isMobArmyPlayer(player)) continue;
@@ -236,7 +244,9 @@ public class EventManager {
                     cancel();
 
                     if (onFinished != null) {
-                        Bukkit.getScheduler().runTaskLater(game.getPlugin(), onFinished, 15L);
+                        Bukkit.getScheduler().runTaskLater(game.getPlugin(), () -> {
+                            if (validRun(runId)) onFinished.run();
+                        }, 15L);
                     }
                 }
             }
@@ -417,10 +427,13 @@ public class EventManager {
             );
         }
 
+        long runId = generation;
         new BukkitRunnable() {
             @Override
             public void run() {
 
+                if (!validRun(runId) || !game.getTimerManager().isTransitioning()
+                        || game.getEventResume().loadPhase() != ResumeManager.PHASE_TEAMWELT) return;
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (!game.isMobArmyPlayer(player)) continue;
                     String team = game.getTeamManager().getPlayerTeam(player);
@@ -510,10 +523,7 @@ public class EventManager {
                 }
 
                 game.getEventResume().savePhase(ResumeManager.PHASE_WAVEAUSWAHL);
-                game.getTimerManager().stopTimer();
-                game.getTimerManager().updateBossBar(null);
-                game.getTimerManager().setForward(true);
-                game.getTimerManager().startTimer();
+                game.getTimerManager().startWaveTimer();
             }
         }.runTaskLater(game.getPlugin(), 100L);
     }
@@ -534,6 +544,7 @@ public class EventManager {
 
     public void resetGame(boolean teleportToMobArmyLobby) {
 
+        invalidateTimerTasks();
         game.getResetManager().clearWaveSelectionChests();
 
         ResumeManager resume = game.getEventResume();
@@ -542,7 +553,6 @@ public class EventManager {
 
         game.getArenaManager().resetArena();
 
-        Bukkit.getBossBars().forEachRemaining(BossBar::removeAll);
 
         List<Player> players = new java.util.ArrayList<>(
                 Bukkit.getOnlinePlayers().stream()
@@ -581,9 +591,7 @@ public class EventManager {
                 .deleteGamePlayerData(game.getId());
 
         TimerManager timerManager = game.getTimerManager();
-        timerManager.stopTimer();
-        timerManager.setTime(3600);
-        timerManager.setForward(false);
+        timerManager.resetForLobby();
 
         game.getBlockRandomizerManager().resetRandomizer();
 
